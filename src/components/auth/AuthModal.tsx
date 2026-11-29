@@ -193,7 +193,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </h2>
           <p className="text-xs text-slate-400 font-mono mt-1">
             {tab === 'admin'
-              ? 'Director Level Clearance: RITHIK & LAKSHMI NARASIMMAN alone'
+              ? 'Institutional Director & Administrator Verification'
               : 'Access your individualized flight experiments and saved project folders'}
           </p>
         </div>
@@ -361,7 +361,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </form>
         )}
 
-        {/* TAB 3: ADMIN ACCESS (STRICTLY LOGIN ALONE: ONLY RITHIK & LAKSHMI NARASIMMAN) */}
+        {/* TAB 3: ADMIN ACCESS (STRICTLY LOGIN ALONE) */}
         {tab === 'admin' && (
           <form onSubmit={handleAdminLoginSubmit} autoComplete="off" className="space-y-4 text-xs font-mono">
             {/* Dedicated Clearance Badge */}
@@ -370,12 +370,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                 <span>DIRECTOR CLEARANCE REQUIRED</span>
               </div>
-              Only authorized administrators (<strong>RITHIK</strong> or <strong>LAKSHMI NARASIMMAN</strong>) are permitted to sign in. Admin accounts cannot be self-registered.
+              Only verified institutional administrators are permitted to sign in. Admin accounts cannot be self-registered.
             </div>
 
             <div>
               <label className="block text-slate-300 mb-1 font-bold">
-                Administrator Username (RITHIK or LAKSHMI NARASIMMAN):
+                Administrator Username:
               </label>
               <div className="relative">
                 <User className="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -385,7 +385,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  placeholder="Enter RITHIK or LAKSHMI NARASIMMAN"
+                  placeholder="Enter administrator username"
                   value={adminUser}
                   onChange={(e) => setAdminUser(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-amber-500/40 text-amber-300 font-bold placeholder-slate-500 focus:outline-none focus:border-amber-400"

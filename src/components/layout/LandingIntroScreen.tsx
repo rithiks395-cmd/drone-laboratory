@@ -222,11 +222,11 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
             <span>STUDENT LOGIN</span>
           </button>
 
-          {/* ADMIN PORTAL BUTTON (Strictly Login Alone: Only RITHIK & LAKSHMI NARASIMMAN) */}
+          {/* ADMIN PORTAL BUTTON (Strictly Login Alone) */}
           <button
             onClick={onOpenAdminLogin}
             className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-2 border-amber-500/60 hover:border-amber-400 font-bold font-mono text-xs sm:text-sm shadow-[0_0_25px_rgba(245,158,11,0.35)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
-            title="Master Administrator Portal (Only RITHIK & LAKSHMI NARASIMMAN)"
+            title="Institutional Administrator Portal"
           >
             <ShieldCheck className="w-4 h-4 text-amber-400" />
             <span>ADMIN PORTAL</span>
@@ -235,7 +235,7 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
 
         {/* Bottom Helper Note for Users */}
         <p className="mt-4 text-[11px] font-mono text-slate-400 text-center">
-          Institutional Security: Students sign in via <span className="text-cyan-300 font-bold">STUDENT LOGIN</span>. Admin portal access is exclusively reserved for <span className="text-amber-300 font-bold">RITHIK</span> &amp; <span className="text-amber-300 font-bold">LAKSHMI NARASIMMAN</span>.
+          Institutional Security: Students sign in via <span className="text-cyan-300 font-bold">STUDENT LOGIN</span>. Admin portal access is exclusively reserved for authorized institutional administrators.
         </p>
       </div>
     </div>

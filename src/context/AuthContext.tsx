@@ -22,9 +22,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const STORAGE_KEY_USERS = 'uav_virtual_lab_users_db';
 const STORAGE_KEY_CURRENT_USER = 'uav_virtual_lab_current_user';
 
-// Authorized Admins specified by user:
-// RITHIK, LAKSHMI NARASIMMAN with password: admin@psg
-const AUTHORIZED_ADMINS = ['RITHIK', 'LAKSHMI NARASIMMAN'];
+// Authorized Admins: RITHIK, LAKSHMI NARASIMMAN
+const AUTHORIZED_ADMINS = ['RITHIK', 'LAKSHMI NARASIMMAN', 'LAKSHMI NARSHIMMAN', 'LAKSMI NARSHIMMAN', 'LAKSMI NARASIMMAN'];
 const ADMIN_PASSWORD = 'admin@psg';
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -137,7 +136,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!AUTHORIZED_ADMINS.includes(cleanUser)) {
       return {
         success: false,
-        message: `Unauthorized Admin Name. Only official administrators (${AUTHORIZED_ADMINS.join(' or ')}) are permitted to sign in to the Admin Portal.`,
+        message: 'Unauthorized Admin Name. Only verified institutional administrators are permitted to sign in to the Admin Portal.',
       };
     }
 

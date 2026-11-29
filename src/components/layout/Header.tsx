@@ -118,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           <div className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse border border-[#070b16]"></div>
         </div>
 
-        <div className="min-w-max">
+        <div className="min-w-max shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <h1 className="text-xs sm:text-sm md:text-base font-black tracking-wider text-slate-100 flex items-center gap-1 whitespace-nowrap">
               <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300 bg-clip-text text-transparent font-black">
@@ -187,8 +187,8 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           <span className="hidden xl:inline">{isDay ? 'Day' : 'Night'}</span>
         </button>
 
-        {/* 3D Hardware Micro-Inspector (Online only) */}
-        {!isOfflineExamMode && (
+        {/* 3D Hardware Micro-Inspector (Online only, hidden in workbench) */}
+        {!isOfflineExamMode && activeView !== 'hardware-workbench' && (
           <button
             onClick={() => openInspection('Brushless DC Motor')}
             className="hidden 2xl:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition-all shrink-0"
@@ -199,8 +199,8 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           </button>
         )}
 
-        {/* Screenshot Capture Button (Online only) */}
-        {!isOfflineExamMode && (
+        {/* Screenshot Capture Button (Online only, hidden in workbench where dedicated screenshot button is present) */}
+        {!isOfflineExamMode && activeView !== 'hardware-workbench' && (
           <button
             onClick={handleCapture}
             disabled={isCapturing}
@@ -212,8 +212,8 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           </button>
         )}
 
-        {/* Lab Record Generator Button: STRICTLY HIDDEN IN OFFLINE EXAM MODE */}
-        {!isOfflineExamMode && (
+        {/* Lab Record Generator Button: STRICTLY HIDDEN IN OFFLINE EXAM MODE AND WORKBENCH */}
+        {!isOfflineExamMode && activeView !== 'hardware-workbench' && (
           <button
             onClick={handleOpenReport}
             className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600/90 hover:bg-blue-500 text-white text-xs font-semibold shadow-glow-blue border border-blue-400/60 transition-all active:scale-95 cursor-pointer shrink-0"
@@ -224,8 +224,8 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           </button>
         )}
 
-        {/* Whole Project Word Documentation (.docx) Download Button (Online only) */}
-        {!isOfflineExamMode && (
+        {/* Whole Project Word Documentation (.docx) Download Button (Online only, hidden in workbench) */}
+        {!isOfflineExamMode && activeView !== 'hardware-workbench' && (
           <a
             href="/Aero_Space_Simulator_Project_Documentation.docx"
             download="Aero_Space_Simulator_Project_Documentation.docx"

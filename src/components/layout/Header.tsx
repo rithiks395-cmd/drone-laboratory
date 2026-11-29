@@ -118,15 +118,15 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           <div className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse border border-[#070b16]"></div>
         </div>
 
-        <div>
+        <div className="min-w-max">
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <h1 className="text-xs sm:text-sm md:text-base font-bold tracking-wider text-slate-100 flex items-center gap-1">
+            <h1 className="text-xs sm:text-sm md:text-base font-black tracking-wider text-slate-100 flex items-center gap-1 whitespace-nowrap">
               <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300 bg-clip-text text-transparent font-black">
                 AUTONOMOUS SYSTEM DESIGN USING DRONE
               </span>
             </h1>
           </div>
-          <p className="hidden md:block text-[10px] text-amber-300 font-mono tracking-tight font-bold">
+          <p className="text-[10px] sm:text-[11px] text-amber-300 font-mono tracking-tight font-bold whitespace-nowrap">
             DEPARTMENT : INFORMATION TECHNOLOGY
           </p>
         </div>
@@ -146,15 +146,11 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           </button>
         )}
 
-        {/* Assembly Lab Workbench (Only visible in online mode since offline is exclusively workbench) */}
-        {!isOfflineExamMode && (
+        {/* Assembly Lab Workbench (Visible in dashboard/experiments views) */}
+        {!isOfflineExamMode && activeView !== 'hardware-workbench' && (
           <button
             onClick={() => setActiveView('hardware-workbench')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all border shadow-md cursor-pointer shrink-0 ${
-              activeView === 'hardware-workbench'
-                ? 'bg-amber-500/30 text-amber-300 border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.5)] ring-1 ring-amber-400/50'
-                : 'bg-gradient-to-r from-amber-600/30 to-amber-700/20 text-amber-300 border-amber-500/50 hover:bg-amber-600/40 hover:text-white'
-            }`}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all border shadow-md cursor-pointer shrink-0 bg-gradient-to-r from-amber-600/30 to-amber-700/20 text-amber-300 border-amber-500/50 hover:bg-amber-600/40 hover:text-white"
             title="Open Virtual Hardware Assembly Workbench & 3D Components"
           >
             <Wrench className="w-3.5 h-3.5 text-amber-400 animate-bounce" />
@@ -162,18 +158,14 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           </button>
         )}
 
-        {/* Phone Joystick Controller (Online only) */}
-        {!isOfflineExamMode && (
+        {/* Phone Joystick Controller (Visible in dashboard/experiments views) */}
+        {!isOfflineExamMode && activeView !== 'hardware-workbench' && (
           <button
             onClick={() => {
               setActiveView('flight-simulator');
               setIsPhoneModalOpen(true);
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all border shrink-0 cursor-pointer shadow-md active:scale-95 ${
-              activeView === 'flight-simulator'
-                ? 'bg-cyan-500/25 text-cyan-300 border-cyan-400 shadow-glow-cyan'
-                : 'bg-slate-800/90 text-cyan-400 border-cyan-500/40 hover:bg-slate-700 hover:border-cyan-300'
-            }`}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all border shrink-0 cursor-pointer shadow-md active:scale-95 bg-slate-800/90 text-cyan-400 border-cyan-500/40 hover:bg-slate-700 hover:border-cyan-300"
             title="Fly 3D drone using your phone as joystick controller"
           >
             <Smartphone className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />

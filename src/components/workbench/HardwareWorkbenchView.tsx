@@ -2144,35 +2144,16 @@ export const HardwareWorkbenchView: React.FC = () => {
           <span className="text-cyan-300 font-bold">{Math.round(explodeRatio * 100)}%</span>
         </div>
 
-        {/* Right Tools: Day/Night, Screenshot, Fullscreen & Toggle Right Dock */}
+        {/* Right Tools: Screenshot & Toggle Right Dock */}
         <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => setBenchTimeMode(isDay ? 'night' : 'day')}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] cursor-pointer ${
-              isDay ? 'bg-amber-400/20 text-amber-300 border-amber-400/50' : 'bg-slate-900 text-cyan-300 border-cyan-500/30'
-            }`}
-            title="Switch Day / Night Lighting"
-          >
-            {isDay ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-cyan-400" />}
-            <span className="hidden sm:inline">{isDay ? 'Day' : 'Night'}</span>
-          </button>
-
           <button
             onClick={handleCaptureWorkspace}
             disabled={isCapturingScreenshot}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 text-[11px] cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold cursor-pointer transition-all"
             title="Take High-Resolution Screenshot of Workspace"
           >
             <Camera className="w-3.5 h-3.5 text-cyan-400" />
             <span className="hidden sm:inline">Screenshot</span>
-          </button>
-
-          <button
-            onClick={() => setIsFullscreenWorkbench(!isFullscreenWorkbench)}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 text-[11px] cursor-pointer"
-            title="Full Page Workspace Viewport"
-          >
-            {isFullscreenWorkbench ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
 
           <button
@@ -2182,7 +2163,7 @@ export const HardwareWorkbenchView: React.FC = () => {
                 ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-glow-cyan' 
                 : 'bg-slate-900 text-cyan-300 border-cyan-500/40'
             }`}
-            title="Toggle Right Side Components & Procedure Dock"
+            title="Toggle Right Side Components Dock"
           >
             {isRightPanelOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
             <span>{isRightPanelOpen ? 'Hide Dock' : 'Show Dock'}</span>
@@ -2443,27 +2424,6 @@ export const HardwareWorkbenchView: React.FC = () => {
 
           <OrbitControls ref={orbitControlsRef} enableDamping dampingFactor={0.05} />
         </Canvas>
-
-        {/* CAD WORKSPACE EMPTY STATE CALLOUT */}
-        {currentCompletedSteps.length === 0 && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-            <div className="p-4 rounded-2xl bg-[#091024]/90 border border-cyan-500/40 max-w-sm shadow-xl backdrop-blur-md">
-              <Crosshair className="w-8 h-8 text-cyan-400 mx-auto mb-2 animate-pulse" />
-              <h3 className="text-xs font-bold font-mono text-white mb-1">
-                {isOfflineExamMode ? activeGuide.title : 'PUZZLE BLUEPRINT READY'}
-              </h3>
-              <p className="text-[11px] text-slate-300 font-mono leading-relaxed">
-                {isOfflineExamMode ? (
-                  'Practical Examination Workspace: Type component name in the dock to retrieve parts from inventory, then place onto blueprint.'
-                ) : (
-                  <>
-                    Step 1: Drag <strong>"{nextExpectedStep?.targetComponentName}"</strong> from the components tray and drop it onto the glowing outline!
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* Drag & Drop Hover Overlay */}
         {isDropHover && (

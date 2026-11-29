@@ -69,7 +69,7 @@ const MainSimulationRouter: React.FC = () => {
 
 const LabApp: React.FC = () => {
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const { inspectedComponent, closeInspection, openInspection, isOfflineExamMode } = useLab();
+  const { inspectedComponent, closeInspection, openInspection, isOfflineExamMode, activeView, setActiveView } = useLab();
   const { 
     currentUser, 
     isAdmin, 
@@ -128,6 +128,7 @@ const LabApp: React.FC = () => {
         <LandingIntroScreen
           onEnterLab={() => {
             if (currentUser) {
+              setActiveView('hardware-workbench');
               setHasEnteredLab(true);
             } else {
               setAuthInitialTab('login');
@@ -153,6 +154,7 @@ const LabApp: React.FC = () => {
           initialTab={authInitialTab}
           onClose={() => setIsAuthModalOpen(false)}
           onSuccess={() => {
+            setActiveView('hardware-workbench');
             setHasEnteredLab(true);
           }}
         />
@@ -188,9 +190,9 @@ const LabApp: React.FC = () => {
         onReturnToIntro={() => setHasEnteredLab(false)} 
       />
 
-      {/* Main Center Area: Sidebar + Active Simulation Canvas */}
+      {/* Main Center Area: Sidebar + Active Simulation Canvas (Left side nothing when in workspace as requested) */}
       <div className="flex flex-1 overflow-hidden relative">
-        <Sidebar />
+        {activeView !== 'hardware-workbench' && <Sidebar />}
         <main
           ref={workspaceRef}
           className="flex-1 h-full overflow-hidden relative bg-[#040713]"

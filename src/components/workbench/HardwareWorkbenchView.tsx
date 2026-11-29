@@ -1461,43 +1461,31 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
 
   // Run & Execute Simulation after Full Assembly Verification
   const handleRunAndExecuteWithVerification = () => {
-    // 1. If workspace is completely empty: show error in red without detailing specific components
-    if (currentCompletedSteps.length === 0) {
-      setFinalEvaluationResult({
-        errors: [
-          'Workspace is empty! No aeronautical components have been assembled.',
-          'Please search and assemble the required hardware components onto the 3D blueprint before executing the simulation.'
-        ],
-        passed: false
-      });
-      setIsAssemblyVerified(false);
-      setShowFinalEvaluationModal(true);
-      return;
-    }
-
-    // 2. If assembly is incomplete: show general error in red without revealing specific missing part names
     const missingSteps = activeExpSteps.filter((s) => !currentCompletedSteps.includes(s.stepNo));
+    const errors: string[] = [];
+
+    // Missing components list: displayed so student knows which parts to find
     if (missingSteps.length > 0) {
-      setFinalEvaluationResult({
-        errors: [
-          `Assembly incomplete (${currentCompletedSteps.length} of ${activeExpSteps.length} components assembled).`,
-          'Please assemble all required components onto the blueprint before executing the simulation.'
-        ],
-        passed: false
+      if (currentCompletedSteps.length === 0) {
+        errors.push('Workspace is empty! No aeronautical components have been assembled yet.');
+      } else {
+        errors.push(`Assembly incomplete (${currentCompletedSteps.length} of ${activeExpSteps.length} components assembled).`);
+      }
+
+      missingSteps.forEach((s) => {
+        errors.push(`Missing Component: "${s.targetComponentName}" is required for this experiment.`);
       });
-      setIsAssemblyVerified(false);
-      setShowFinalEvaluationModal(true);
-      return;
     }
 
     if (invalidPlacedComponents.length > 0) {
-      setFinalEvaluationResult({
-        errors: [
-          'Incorrect components detected in workspace!',
-          'Please remove incorrect components and place the correct components.'
-        ],
-        passed: false
+      const uniqueInvalid = Array.from(new Set(invalidPlacedComponents));
+      uniqueInvalid.forEach((name) => {
+        errors.push(`Incorrect Component: "${name}" does not belong to this experiment.`);
       });
+    }
+
+    if (errors.length > 0) {
+      setFinalEvaluationResult({ errors, passed: false });
       setIsAssemblyVerified(false);
       setShowFinalEvaluationModal(true);
       return;

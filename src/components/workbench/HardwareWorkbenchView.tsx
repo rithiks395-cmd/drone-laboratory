@@ -157,7 +157,11 @@ const ComponentVisualBadge: React.FC<{ visualType: string; isInstalled: boolean 
   );
 };
 
-export const HardwareWorkbenchView: React.FC = () => {
+interface HardwareWorkbenchViewProps {
+  onReturnToIntro?: () => void;
+}
+
+export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ onReturnToIntro }) => {
   const { 
     setSelectedReportExpId, 
     setIsRecordModalOpen, 
@@ -1706,15 +1710,17 @@ export const HardwareWorkbenchView: React.FC = () => {
     return (
       <div className="fixed inset-0 z-40 flex flex-col items-center justify-between bg-[#02050e] text-slate-100 overflow-hidden font-sans select-none p-6">
         
-        {/* BACK ARROW BUTTON: Returns to Main Dashboard / Experiments Icons Page */}
-        <button
-          onClick={() => setActiveView('dashboard')}
-          className="absolute top-5 left-5 z-20 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-mono font-bold shadow-md transition-all active:scale-95 cursor-pointer hover:border-cyan-400 group"
-          title="Return to Main Experiments Icons Dashboard"
-        >
-          <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
-          <span>Back to Dashboard</span>
-        </button>
+        {/* BACK TO INTRO BUTTON */}
+        {onReturnToIntro && (
+          <button
+            onClick={onReturnToIntro}
+            className="absolute top-5 left-5 z-20 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-mono font-bold shadow-md transition-all active:scale-95 cursor-pointer hover:border-cyan-400 group"
+            title="Return to Intro Screen"
+          >
+            <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
+            <span>Exit to Intro</span>
+          </button>
+        )}
 
         {/* Background Cyber Starfield & Glowing Grids */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#0c1f4e] via-[#050b1d] to-[#01040a] pointer-events-none"></div>
@@ -2018,20 +2024,8 @@ export const HardwareWorkbenchView: React.FC = () => {
         {/* Left: Project Folder & New/Switch Project */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => {
-              setHasActiveProject(false);
-              setActiveView('dashboard');
-            }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition-all cursor-pointer shrink-0"
-            title="Return to Main Experiments Dashboard"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Dashboard</span>
-          </button>
-
-          <button
             onClick={() => setHasActiveProject(false)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/60 font-bold transition-all cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/60 font-bold transition-all cursor-pointer shrink-0 shadow-sm"
             title="Return to Welcome Screen & Project Folders"
           >
             <FolderPlus className="w-3.5 h-3.5 text-amber-400" />

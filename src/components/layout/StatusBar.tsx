@@ -18,7 +18,7 @@ export const StatusBar: React.FC = () => {
   }, []);
 
   const getStatusText = () => {
-    if (activeView === 'dashboard') return 'System Dashboard - Overview of 10 Experiments';
+    if (activeView === 'hardware-workbench' || activeView === 'dashboard') return 'Autonomous Drone Virtual Workbench - 3D Assembly & Simulation Engine Active';
     if (activeView === 'flight-simulator') return 'Live 3D UAV Flight Simulator - Quadcopter Physics Engine Active';
     if (activeView === 'lab-records') return 'University UAV Laboratory Records & Practical Output Review';
     const id = parseInt(activeView.replace('exp', ''), 10);

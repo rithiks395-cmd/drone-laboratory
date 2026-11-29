@@ -2,7 +2,6 @@ import React, { useRef, useState, useEffect } from 'react';
 import { LabProvider, useLab } from './context/LabContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header } from './components/layout/Header';
-import { Sidebar } from './components/layout/Sidebar';
 import { StatusBar } from './components/layout/StatusBar';
 import { LabReportModal } from './components/layout/LabReportModal';
 import { ScreenshotModal } from './components/common/ScreenshotModal';
@@ -14,56 +13,26 @@ import { AuthModal } from './components/auth/AuthModal';
 import { AdminPortalModal } from './components/auth/AdminPortalModal';
 import { Smartphone, Gamepad2, ArrowRight } from 'lucide-react';
 
-// Experiment Views
-import { Dashboard } from './components/experiments/Dashboard';
-import { Exp1WeightPayload } from './components/experiments/Exp1WeightPayload';
-import { Exp2FixedWingAssembly } from './components/experiments/Exp2FixedWingAssembly';
-import { Exp3ThrustCalibration } from './components/experiments/Exp3ThrustCalibration';
-import { Exp4ControlSurfaces } from './components/experiments/Exp4ControlSurfaces';
-import { Exp5LiPoBattery } from './components/experiments/Exp5LiPoBattery';
-import { Exp6TransmitterCalibration } from './components/experiments/Exp6TransmitterCalibration';
-import { Exp7PropellerBalancing } from './components/experiments/Exp7PropellerBalancing';
-import { Exp8CenterOfGravity } from './components/experiments/Exp8CenterOfGravity';
-import { Exp9QuadcopterAssembly } from './components/experiments/Exp9QuadcopterAssembly';
-import { Exp10KK215Programming } from './components/experiments/Exp10KK215Programming';
 import { FlightSimulator } from './components/flight-simulator/FlightSimulator';
 import { LabRecordsView } from './components/experiments/LabRecordsView';
 import { HardwareWorkbenchView } from './components/workbench/HardwareWorkbenchView';
 
-const MainSimulationRouter: React.FC = () => {
+interface MainSimulationRouterProps {
+  onReturnToIntro?: () => void;
+}
+
+const MainSimulationRouter: React.FC<MainSimulationRouterProps> = ({ onReturnToIntro }) => {
   const { activeView } = useLab();
 
   switch (activeView) {
-    case 'dashboard':
-      return <Dashboard />;
-    case 'hardware-workbench':
-      return <HardwareWorkbenchView />;
-    case 'exp1':
-      return <Exp1WeightPayload />;
-    case 'exp2':
-      return <Exp2FixedWingAssembly />;
-    case 'exp3':
-      return <Exp3ThrustCalibration />;
-    case 'exp4':
-      return <Exp4ControlSurfaces />;
-    case 'exp5':
-      return <Exp5LiPoBattery />;
-    case 'exp6':
-      return <Exp6TransmitterCalibration />;
-    case 'exp7':
-      return <Exp7PropellerBalancing />;
-    case 'exp8':
-      return <Exp8CenterOfGravity />;
-    case 'exp9':
-      return <Exp9QuadcopterAssembly />;
-    case 'exp10':
-      return <Exp10KK215Programming />;
     case 'flight-simulator':
       return <FlightSimulator />;
     case 'lab-records':
       return <LabRecordsView />;
+    case 'hardware-workbench':
+    case 'dashboard':
     default:
-      return <Dashboard />;
+      return <HardwareWorkbenchView onReturnToIntro={onReturnToIntro} />;
   }
 };
 
@@ -190,14 +159,13 @@ const LabApp: React.FC = () => {
         onReturnToIntro={() => setHasEnteredLab(false)} 
       />
 
-      {/* Main Center Area: Sidebar + Active Simulation Canvas (Left side nothing when in workspace as requested) */}
+      {/* Main Center Area: Active Simulation Canvas */}
       <div className="flex flex-1 overflow-hidden relative">
-        {activeView !== 'hardware-workbench' && <Sidebar />}
         <main
           ref={workspaceRef}
           className="flex-1 h-full overflow-hidden relative bg-[#040713]"
         >
-          <MainSimulationRouter />
+          <MainSimulationRouter onReturnToIntro={() => setHasEnteredLab(false)} />
         </main>
       </div>
 

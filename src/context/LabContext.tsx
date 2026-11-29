@@ -70,7 +70,7 @@ export const LabProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const currentRecordsKey = useMemo(() => getUserScopeKey(STORAGE_KEY_RECORDS), [currentUser?.id, currentUser?.email]);
 
   const [experiments, setExperiments] = useState<ExperimentInfo[]>(EXPERIMENTS_LIST);
-  const [activeView, setActiveView] = useState<ActiveView>('dashboard');
+  const [activeView, setActiveView] = useState<ActiveView>('hardware-workbench');
   const [labRecords, setLabRecords] = useState<Record<number, LabRecordData>>({});
   const [studentName, setStudentName] = useState<string>('Aerospace Student');
   const [rollNumber, setRollNumber] = useState<string>('UAV-2026-001');

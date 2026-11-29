@@ -225,7 +225,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUsers((prev) => [newUser, ...prev]);
   };
 
-  const isAdmin = currentUser?.role === 'admin' || (currentUser ? AUTHORIZED_ADMINS.includes(currentUser.name.toUpperCase()) : false);
+  // Strictly admin role: Students signing in via Student Login are never admins
+  const isAdmin = currentUser?.role === 'admin';
 
   return (
     <AuthContext.Provider

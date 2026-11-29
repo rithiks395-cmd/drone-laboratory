@@ -245,8 +245,8 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
 
       {/* RIGHT SECTION: USER ACCOUNT SYMBOL, USER DETAILS & LOGOUT (Firmly unshrinkable, clean spacing) */}
       <div className="flex items-center gap-2 shrink-0 pl-3 border-l border-slate-700/80">
-        {/* Admin Portal Button if user has Master Admin role */}
-        {isAdmin && (
+        {/* Admin Portal Button: Exclusively for Director Admin, NEVER shown inside student workspace */}
+        {isAdmin && currentUser?.role === 'admin' && (
           <button
             onClick={() => setIsAdminPortalOpen(true)}
             className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/80 text-xs font-mono font-bold shadow-[0_0_12px_rgba(245,158,11,0.4)] transition-all cursor-pointer shrink-0"

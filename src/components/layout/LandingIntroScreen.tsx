@@ -194,25 +194,29 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
             <span>CREATE ACCOUNT</span>
           </button>
 
-          {/* STUDENT LOGIN BUTTON (Directly beside Admin Portal) */}
-          <button
-            onClick={onOpenLogin}
-            className="flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-2 border-cyan-500/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
-            title="Sign in with your Student Username / Email & Password"
-          >
-            <LogIn className="w-4 h-4 text-cyan-400" />
-            <span>STUDENT LOGIN</span>
-          </button>
+          {/* STUDENT LOGIN BUTTON (Shown when not logged in) */}
+          {!currentUser && (
+            <button
+              onClick={onOpenLogin}
+              className="flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-2 border-cyan-500/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+              title="Sign in with your Student Username / Email & Password"
+            >
+              <LogIn className="w-4 h-4 text-cyan-400" />
+              <span>STUDENT LOGIN</span>
+            </button>
+          )}
 
-          {/* ADMIN PORTAL BUTTON (Strictly Login Alone) */}
-          <button
-            onClick={onOpenAdminLogin}
-            className="flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-2 border-amber-500/60 hover:border-amber-400 font-bold font-mono text-xs sm:text-sm shadow-[0_0_25px_rgba(245,158,11,0.35)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
-            title="Institutional Administrator Portal"
-          >
-            <ShieldCheck className="w-4 h-4 text-amber-400" />
-            <span>ADMIN PORTAL</span>
-          </button>
+          {/* ADMIN PORTAL BUTTON (Strictly hidden when logged in as student) */}
+          {(!currentUser || currentUser.role === 'admin') && (
+            <button
+              onClick={onOpenAdminLogin}
+              className="flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-2 border-amber-500/60 hover:border-amber-400 font-bold font-mono text-xs sm:text-sm shadow-[0_0_25px_rgba(245,158,11,0.35)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+              title="Institutional Administrator Portal"
+            >
+              <ShieldCheck className="w-4 h-4 text-amber-400" />
+              <span>ADMIN PORTAL</span>
+            </button>
+          )}
         </div>
 
         {/* Bottom Helper Note for Users */}

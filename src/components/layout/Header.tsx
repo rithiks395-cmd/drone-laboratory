@@ -158,21 +158,6 @@ export const Header: React.FC<HeaderProps> = ({ workspaceRef, onReturnToIntro })
           </button>
         )}
 
-        {/* Phone Joystick Controller (Visible in dashboard/experiments views) */}
-        {!isOfflineExamMode && activeView !== 'hardware-workbench' && (
-          <button
-            onClick={() => {
-              setActiveView('flight-simulator');
-              setIsPhoneModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all border shrink-0 cursor-pointer shadow-md active:scale-95 bg-slate-800/90 text-cyan-400 border-cyan-500/40 hover:bg-slate-700 hover:border-cyan-300"
-            title="Fly 3D drone using your phone as joystick controller"
-          >
-            <Smartphone className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-            <span className="font-bold">Phone Joystick</span>
-          </button>
-        )}
-
         {/* Daytime / Nighttime Atmosphere Switch */}
         <button
           onClick={toggleAtmosphereTheme}

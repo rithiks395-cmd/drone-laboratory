@@ -1201,6 +1201,50 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
   const nextExpectedStep = activeExpSteps.find((s) => !currentCompletedSteps.includes(s.stepNo));
   const isExpFullyAssembled = currentCompletedSteps.length === activeExpSteps.length;
 
+  // Broadcast live student activity for the Admin Portal Activity Monitor
+  useEffect(() => {
+    if (!currentUser || currentUser.role === 'admin') return;
+    try {
+      const cleanEmail = (currentUser.email || currentUser.id).trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+      const liveKey = `drone_lab_live_student_state_${cleanEmail}`;
+      const stateObj = {
+        studentId: currentUser.id,
+        studentName: currentUser.name,
+        studentEmail: currentUser.email,
+        studentRoll: currentUser.rollNumber,
+        expNo: selectedExpNo,
+        expTitle: activeGuide.title,
+        projectName: projectName,
+        folderName: folderName,
+        completedComponentsCount: currentCompletedSteps.length,
+        totalRequiredComponents: activeGuide.steps.length,
+        assembledComponentsList: currentCompletedSteps.map((stepNum) => {
+          const step = activeGuide.steps.find((s) => s.stepNo === stepNum);
+          return step ? step.targetComponentName : `Component #${stepNum}`;
+        }),
+        isSimulationRunning: isTestRunning,
+        testThrottle: testThrottle,
+        isAssemblyComplete: currentCompletedSteps.length >= activeGuide.steps.length,
+        lastAction: currentCompletedSteps.length > 0 
+          ? `Mounted ${activeGuide.steps[currentCompletedSteps[currentCompletedSteps.length - 1] - 1]?.targetComponentName || 'hardware'} on 3D blueprint` 
+          : 'Started experiment blueprint',
+        lastUpdated: Date.now()
+      };
+      localStorage.setItem(liveKey, JSON.stringify(stateObj));
+    } catch (e) {
+      console.error('Error broadcasting live student activity', e);
+    }
+  }, [
+    currentUser, 
+    selectedExpNo, 
+    activeGuide, 
+    projectName, 
+    folderName, 
+    currentCompletedSteps, 
+    isTestRunning, 
+    testThrottle
+  ]);
+
   // Filter components by search and category
   const filteredComponents = useMemo(() => {
     // When search is empty, do NOT list default components as requested!
@@ -2058,30 +2102,15 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
             </div>
           )}
 
-          {/* OFFLINE EXAM MODE BADGE / TOGGLE */}
-          <button
-            onClick={() => toggleOfflineExamMode()}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono transition-all cursor-pointer ${
-              isOfflineExamMode
-                ? 'bg-rose-950/80 border-rose-500/60 text-rose-300 shadow-[0_0_15px_rgba(244,63,94,0.3)]'
-                : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-            }`}
-            title="Click to toggle between Offline Practical Exam Mode (No Procedures) and Online Guided Study Mode"
+          {/* OFFLINE EXAM MODE BADGE (PERMANENTLY OFFLINE AS REQUESTED) */}
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold font-mono bg-rose-950/80 border-rose-500/60 text-rose-300 shadow-[0_0_15px_rgba(244,63,94,0.3)] shrink-0"
+            title="Offline Practical Examination Mode (No Procedures)"
           >
-            {isOfflineExamMode ? (
-              <>
-                <ShieldCheck className="w-3.5 h-3.5 text-rose-400" />
-                <span className="hidden sm:inline">OFFLINE EXAM</span>
-                <span className="text-[10px] bg-rose-900/60 px-1 rounded text-rose-200">NO PROCEDURE</span>
-              </>
-            ) : (
-              <>
-                <FileText className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">ONLINE STUDY</span>
-                <span className="text-[10px] bg-emerald-900/60 px-1 rounded text-emerald-200">GUIDED</span>
-              </>
-            )}
-          </button>
+            <ShieldCheck className="w-3.5 h-3.5 text-rose-400" />
+            <span className="hidden sm:inline">OFFLINE EXAM</span>
+            <span className="text-[10px] bg-rose-900/60 px-1 rounded text-rose-200">NO PROCEDURE</span>
+          </div>
         </div>
 
         {/* Center 1: 3D Camera Angle Presets */}

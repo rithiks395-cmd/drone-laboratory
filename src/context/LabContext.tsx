@@ -151,16 +151,11 @@ export const LabProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const isLocalHost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  // When hosted on Netlify/Vercel with internet, it defaults to Online Guided Study.
-  // When running offline (!navigator.onLine) or offline launcher, it automatically locks into Offline Exam Mode (No Procedure).
-  const isOfflineExamMode = examModeOverride !== null
-    ? examModeOverride
-    : (isBrowserOffline || isLocalHost);
+  // Permanently locked into Offline Practical Exam Mode as requested by user
+  const isOfflineExamMode = true;
 
-  const toggleOfflineExamMode = (forcedVal?: boolean) => {
-    const nextVal = forcedVal !== undefined ? forcedVal : !isOfflineExamMode;
-    setExamModeOverride(nextVal);
-    localStorage.setItem('uav_exam_mode_override', String(nextVal));
+  const toggleOfflineExamMode = () => {
+    // Locked to true (strictly offline practical exam without procedures)
   };
 
   useEffect(() => {

@@ -96,81 +96,63 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
       />
 
       {/* MAIN CENTRAL HERO CONTENT CONTAINER */}
-      <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto my-auto py-6">
+      <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto my-auto py-4 sm:py-6 px-3">
         
-        {/* Floating Aerospace Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/15 text-cyan-300 text-xs sm:text-sm font-mono font-bold border border-cyan-400/50 mb-5 shadow-[0_0_25px_rgba(6,182,212,0.4)] backdrop-blur-md">
+        {/* Floating Top Badge */}
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/15 text-cyan-300 text-xs sm:text-sm font-mono font-bold border border-cyan-400/50 mb-4 shadow-[0_0_25px_rgba(6,182,212,0.4)] backdrop-blur-md">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
           <Compass className="w-4 h-4 text-cyan-300 animate-spin" style={{ animationDuration: '8s' }} />
-          <span className="tracking-widest uppercase font-bold text-amber-300">DEPARTMENT : INFORMATION TECHNOLOGY</span>
+          <span className="tracking-widest uppercase font-bold text-cyan-200">AERONAUTICAL VIRTUAL ENGINEERING LAB</span>
         </div>
 
-        {/* BRIGHT GLOWING TITLE WITH EXCELLENT ANIMATION */}
-        <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight">
-          <span className="block text-cyan-400 font-mono text-base sm:text-xl md:text-2xl font-bold tracking-widest mb-1.5 drop-shadow-[0_0_15px_rgba(6,182,212,0.9)]">
+        {/* BRIGHT GLOWING TITLE WITH CLEAN HIERARCHY */}
+        <h1 className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-tight">
+          <span className="block text-cyan-400 font-mono text-xs sm:text-sm md:text-base font-bold tracking-widest mb-1 drop-shadow-[0_0_12px_rgba(6,182,212,0.8)]">
             WELCOME TO
           </span>
-          <span className="bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-300 bg-clip-text text-transparent drop-shadow-[0_0_50px_rgba(6,182,212,1)] animate-pulse inline-block">
+          <span className="bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-300 bg-clip-text text-transparent drop-shadow-[0_0_40px_rgba(6,182,212,0.9)] animate-pulse inline-block">
             AUTONOMOUS SYSTEM DESIGN USING DRONE
           </span>
-          <span className="block mt-2 text-xl sm:text-2xl md:text-3xl font-mono text-amber-400 font-black tracking-wider drop-shadow-[0_0_25px_rgba(245,158,11,0.9)]">
+          <span className="block mt-2 text-lg sm:text-2xl font-mono text-amber-400 font-black tracking-wider drop-shadow-[0_0_20px_rgba(245,158,11,0.8)]">
             DEPARTMENT : INFORMATION TECHNOLOGY
           </span>
         </h1>
 
         {/* Aerospace Engineering Subtitle */}
-        <p className="mt-5 text-xs sm:text-sm md:text-base text-slate-300 max-w-2xl leading-relaxed font-normal drop-shadow">
+        <p className="mt-3.5 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed font-normal drop-shadow">
           Autonomous UAV systems, aerodynamic wind tunnel testing, multi-user individualized accounts, 3D component ESD assembly workbench, and 10 syllabus practical experiments.
         </p>
 
-        {/* CURRENT ACTIVE USER STATUS IF LOGGED IN */}
-        {currentUser && (
-          <div className="mt-4 px-4 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/50 text-cyan-300 text-xs font-mono flex items-center gap-3 shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-            <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-300 border border-cyan-400">
-              {currentUser.role === 'admin' ? <ShieldCheck className="w-3.5 h-3.5 text-amber-400" /> : <UserCheck className="w-3.5 h-3.5 text-emerald-400" />}
-            </div>
-            <span>
-              Signed In: <strong className="text-white">{currentUser.name}</strong> ({currentUser.role === 'admin' ? 'Master Admin' : currentUser.email})
-            </span>
-            <button
-              onClick={logout}
-              className="text-[11px] text-rose-400 hover:text-rose-300 underline font-bold cursor-pointer ml-1"
-            >
-              Sign Out
-            </button>
-          </div>
-        )}
-
         {/* LIVE READINESS TELEMETRY TILES */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl mt-6 mb-7 text-xs font-mono">
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-cyan-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-cyan-400 transition-all">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-2xl mt-5 mb-5 text-xs font-mono">
+          <div className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-cyan-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-cyan-400 transition-all">
             <Cpu className="w-4 h-4 text-cyan-400" />
             <span className="text-[10px] text-slate-400">SYLLABUS</span>
             <span className="text-cyan-300 font-bold">10 EXPERIMENTS</span>
           </div>
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-emerald-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-emerald-400 transition-all">
+          <div className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-emerald-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-emerald-400 transition-all">
             <Activity className="w-4 h-4 text-emerald-400" />
             <span className="text-[10px] text-slate-400">WORKBENCH</span>
             <span className="text-emerald-300 font-bold">3D ASSEMBLY</span>
           </div>
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-amber-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-amber-400 transition-all">
+          <div className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-amber-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-amber-400 transition-all">
             <Layers className="w-4 h-4 text-amber-400" />
             <span className="text-[10px] text-slate-400">SIMULATOR</span>
             <span className="text-amber-300 font-bold">PHYSICS ENGINE</span>
           </div>
-          <div className="p-3 rounded-xl bg-slate-900/80 border border-purple-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-purple-400 transition-all">
+          <div className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/80 border border-purple-500/40 backdrop-blur-md flex flex-col items-center gap-1 shadow-md hover:border-purple-400 transition-all">
             <Radio className="w-4 h-4 text-purple-400" />
             <span className="text-[10px] text-slate-400">MULTI-USER</span>
             <span className="text-purple-300 font-bold">SECURED DATA</span>
           </div>
         </div>
 
-        {/* CURRENT USER STATUS BADGE IF LOGGED IN */}
+        {/* SINGLE CLEAN CURRENT USER STATUS BADGE IF LOGGED IN */}
         {currentUser && (
-          <div className="mb-4 px-4 py-2 rounded-2xl bg-slate-900/90 border border-cyan-500/40 text-xs font-mono flex items-center gap-3 shadow-lg backdrop-blur-md">
+          <div className="mb-4 px-4 py-2 rounded-2xl bg-slate-900/90 border border-cyan-500/40 text-xs font-mono flex items-center gap-3 shadow-lg backdrop-blur-md animate-in fade-in">
             <div className="flex items-center gap-2">
               <span className={`w-2.5 h-2.5 rounded-full ${currentUser.role === 'admin' ? 'bg-amber-400' : 'bg-emerald-400'} animate-pulse`}></span>
-              <span className="text-slate-300">Logged in:</span>
+              <span className="text-slate-300">Signed In:</span>
               <strong className={currentUser.role === 'admin' ? 'text-amber-300' : 'text-cyan-300'}>
                 {currentUser.name}
               </strong>
@@ -188,11 +170,11 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
         )}
 
         {/* ACTION BUTTONS: ENTER LAB, SIGN UP, STUDENT LOGIN & ADMIN PORTAL */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3.5 w-full max-w-3xl">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 w-full max-w-3xl">
           {/* THE MAIN GLOWING "ENTER LAB" BUTTON */}
           <button
             onClick={onEnterLab}
-            className="group relative flex items-center justify-center gap-3.5 px-8 sm:px-10 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-400 hover:from-cyan-300 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-base tracking-wider shadow-[0_0_40px_rgba(6,182,212,0.8)] hover:shadow-[0_0_60px_rgba(245,158,11,1)] transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white/70 w-full sm:w-auto"
+            className="group relative flex items-center justify-center gap-3 px-8 sm:px-10 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-400 hover:from-cyan-300 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-base tracking-wider shadow-[0_0_40px_rgba(6,182,212,0.8)] hover:shadow-[0_0_60px_rgba(245,158,11,1)] transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white/70 w-full sm:w-auto"
           >
             <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-500 to-amber-500 opacity-60 blur-lg group-hover:opacity-100 transition duration-300 pointer-events-none"></div>
             <Rocket className="relative z-10 w-5 h-5 text-slate-950 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-transform" />
@@ -205,7 +187,7 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
           {/* CREATE ACCOUNT / SIGN UP BUTTON */}
           <button
             onClick={onOpenSignup}
-            className="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border-2 border-cyan-400/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 px-5 py-3.5 sm:py-4 rounded-2xl bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border-2 border-cyan-400/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
             title="Create New Individual Student Account"
           >
             <UserPlus className="w-4 h-4 text-cyan-300" />
@@ -215,7 +197,7 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
           {/* STUDENT LOGIN BUTTON (Directly beside Admin Portal) */}
           <button
             onClick={onOpenLogin}
-            className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-2 border-cyan-500/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-2 border-cyan-500/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
             title="Sign in with your Student Username / Email & Password"
           >
             <LogIn className="w-4 h-4 text-cyan-400" />
@@ -225,7 +207,7 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
           {/* ADMIN PORTAL BUTTON (Strictly Login Alone) */}
           <button
             onClick={onOpenAdminLogin}
-            className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-2 border-amber-500/60 hover:border-amber-400 font-bold font-mono text-xs sm:text-sm shadow-[0_0_25px_rgba(245,158,11,0.35)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-2 border-amber-500/60 hover:border-amber-400 font-bold font-mono text-xs sm:text-sm shadow-[0_0_25px_rgba(245,158,11,0.35)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
             title="Institutional Administrator Portal"
           >
             <ShieldCheck className="w-4 h-4 text-amber-400" />

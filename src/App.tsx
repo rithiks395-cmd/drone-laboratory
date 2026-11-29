@@ -133,26 +133,6 @@ const LabApp: React.FC = () => {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#040713] text-slate-100 font-sans">
-      {/* MOBILE DEVICE PROMINENT JOYSTICK CALLOUT BANNER (Visible on phones in online mode) */}
-      {isMobileDevice && !isOfflineExamMode && (
-        <div className="bg-gradient-to-r from-cyan-900 via-blue-900 to-indigo-950 p-2 px-3 border-b-2 border-cyan-400 flex items-center justify-between z-50 shadow-2xl">
-          <div className="flex items-center gap-2">
-            <Gamepad2 className="w-5 h-5 text-cyan-300 animate-bounce" />
-            <div className="text-left">
-              <div className="text-xs font-bold font-mono text-white">MOBILE DETECTED</div>
-              <div className="text-[10px] text-cyan-200 font-mono">Use phone as Flight Joystick</div>
-            </div>
-          </div>
-          <button
-            onClick={() => setIsMobileControllerMode(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs font-mono shadow-glow-cyan active:scale-95 transition-all"
-          >
-            <span>LAUNCH CONTROLLER</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
       {/* Top Engineering Nav Header with onReturnToIntro */}
       <Header 
         workspaceRef={workspaceRef} 
@@ -168,17 +148,6 @@ const LabApp: React.FC = () => {
           <MainSimulationRouter onReturnToIntro={() => setHasEnteredLab(false)} />
         </main>
       </div>
-
-      {/* Persistent Floating Joystick Button on Mobile screens */}
-      {isMobileDevice && !isMobileControllerMode && (
-        <button
-          onClick={() => setIsMobileControllerMode(true)}
-          className="fixed bottom-12 right-4 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-cyan-600 hover:bg-cyan-500 text-white font-mono font-bold text-xs shadow-glow-cyan border-2 border-white active:scale-95 transition-all"
-        >
-          <Gamepad2 className="w-4 h-4" />
-          <span>OPEN JOYSTICK</span>
-        </button>
-      )}
 
       {/* Bottom Telemetry Status Bar */}
       <StatusBar />

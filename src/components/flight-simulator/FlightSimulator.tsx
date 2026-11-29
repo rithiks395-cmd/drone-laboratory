@@ -6,14 +6,6 @@ import { QuadcopterModel } from '../3d-models/QuadcopterModel';
 import { VirtualJoystick } from '../common/VirtualJoystick';
 import { useLab } from '../../context/LabContext';
 import { 
-  DroneHostConnection, 
-  ControllerPacket, 
-  TelemetryPacket, 
-  generatePairingCode,
-  DEFAULT_ROOM_CODE 
-} from '../../utils/remoteControllerLink';
-import { MobilePairingModal } from '../mobile-controller/MobilePairingModal';
-import { 
   Play, 
   Pause, 
   RotateCcw, 
@@ -26,7 +18,6 @@ import {
   Sun,
   Moon,
   Compass,
-  Smartphone,
   Radio,
   CheckCircle2,
   Gamepad2,
@@ -141,109 +132,8 @@ export const FlightSimulator: React.FC = () => {
   const [cameraMode, setCameraMode] = useState<CameraViewMode>('CHASE');
   const [showTouchJoysticks, setShowTouchJoysticks] = useState(true);
 
-  // Phone remote controller pairing state (default to '1001' for instant pairing)
-  const [roomCode, setRoomCode] = useState(() => {
-    return localStorage.getItem('uav_active_room_code') || DEFAULT_ROOM_CODE;
-  });
-  const [isPhoneConnected, setIsPhoneConnected] = useState(false);
-  const [rxPacketCount, setRxPacketCount] = useState(0);
-  const [isPairingModalOpen, setIsPairingModalOpen] = useState(false);
-  const hostConnRef = useRef<DroneHostConnection | null>(null);
-
-  // Auto-open modal when requested from Header button
-  useEffect(() => {
-    if (isPhoneModalOpen) {
-      setIsPairingModalOpen(true);
-    }
-  }, [isPhoneModalOpen]);
-
-  // Keyboard controls tracking
+  // Keyboard controls tracking (Computer keyboard input)
   const keysPressed = useRef<{ [key: string]: boolean }>({});
-
-  // Initialize Host Connection for mobile remote joystick control
-  useEffect(() => {
-    const host = new DroneHostConnection(roomCode);
-    hostConnRef.current = host;
-
-    host.onStatusChange = (status) => {
-      setIsPhoneConnected(status);
-    };
-
-    host.onRoomCodeUpdated = (newCode) => {
-      setRoomCode(newCode);
-    };
-
-    host.onPacketReceived = (packet: ControllerPacket) => {
-      setRxPacketCount((c) => (c + 1) % 10000);
-
-      if (packet.takeoff) {
-        setDroneState((p) => ({
-          ...p,
-          pos: [p.pos[0], Math.max(2.5, p.pos[1] + 1.5), p.pos[2]],
-          vel: [0, 0.6, 0],
-          thrust: 5.4,
-        }));
-      } else if (packet.land) {
-        setDroneState((p) => ({
-          ...p,
-          thrust: 2.0,
-        }));
-      } else if (packet.reset) {
-        setDroneState({
-          pos: [0, 0.28, 0],
-          rot: [0, 0, 0],
-          vel: [0, 0, 0],
-          thrust: 0,
-        });
-      } else if (packet.cameraToggle) {
-        setCameraMode((prev) => (prev === 'CHASE' ? 'FPV' : prev === 'FPV' ? 'ORBIT' : 'CHASE'));
-      } else {
-        // Direct mobile joystick input stream
-        setDroneState((prev) => {
-          const nextThrust = Math.max(0, Math.min(10, packet.throttle));
-          const nextYaw = prev.rot[1] - (packet.yaw || 0) * 0.08;
-          const nextPitch = (packet.pitch || 0) * 0.38;
-          const nextRoll = (packet.roll || 0) * 0.38;
-          return {
-            ...prev,
-            rot: [nextPitch, nextYaw, nextRoll],
-            thrust: nextThrust,
-          };
-        });
-      }
-    };
-
-    return () => {
-      host.destroy();
-    };
-  }, [roomCode]);
-
-  // Telemetry broadcast back to phone (10Hz)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (!hostConnRef.current) return;
-      const altitude = Math.max(0, Math.round((droneState.pos[1] - 0.28) * 10) / 10);
-      const speed = Math.round(
-        Math.sqrt(droneState.vel[0] ** 2 + droneState.vel[1] ** 2 + droneState.vel[2] ** 2) * 18
-      );
-      const pitchDeg = Math.round((-droneState.rot[0] * 180) / Math.PI);
-      const rollDeg = Math.round((droneState.rot[2] * 180) / Math.PI);
-      const headingDeg = Math.round((((droneState.rot[1] * 180) / Math.PI) % 360 + 360) % 360);
-
-      const telemetry: TelemetryPacket = {
-        altitude,
-        speed,
-        batteryPct,
-        pitchDeg,
-        rollDeg,
-        headingDeg,
-        flightTimeSeconds,
-      };
-      hostConnRef.current.sendTelemetry(telemetry);
-    }, 100);
-
-    return () => clearInterval(interval);
-  }, [droneState, batteryPct, flightTimeSeconds]);
 
   // Keyboard controls
   useEffect(() => {
@@ -402,15 +292,9 @@ export const FlightSimulator: React.FC = () => {
           <div>
             <h2 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
               <span>3D Drone Flight Simulator</span>
-              {isPhoneConnected ? (
-                <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" /> PHONE ACTIVE
-                </span>
-              ) : (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
-                  COMPUTER CONTROLS READY
-                </span>
-              )}
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
+                COMPUTER CONTROLS READY
+              </span>
             </h2>
             <span className="text-[10px] text-cyan-300 font-mono hidden md:inline">
               Fly using Computer Keys: <strong>W/S</strong> (Pitch), <strong>A/D</strong> (Roll), <strong>↑/↓</strong> (Throttle), <strong>←/→</strong> (Yaw)
@@ -418,25 +302,12 @@ export const FlightSimulator: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Action Buttons */}
+        {/* Quick Action Buttons: Keyboard & Mouse Control */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* PHONE REMOTE CONTROLLER BUTTON */}
-          <button
-            onClick={() => setIsPairingModalOpen(true)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all shadow-glow-cyan border ${
-              isPhoneConnected
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
-                : 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white border-cyan-400'
-            }`}
-            title="Scan QR Code to operate drone from your mobile phone"
-          >
-            <Smartphone className="w-4 h-4" />
-            <span>{isPhoneConnected ? 'Phone Joystick Active' : '📱 Operate from Phone'}</span>
-          </button>
-
           <button
             onClick={handleTakeoff}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
+            className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer transition-all active:scale-95 shadow-md"
+            title="Takeoff Drone (or press Spacebar)"
           >
             <PlaneTakeoff className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Takeoff</span>
@@ -444,7 +315,8 @@ export const FlightSimulator: React.FC = () => {
 
           <button
             onClick={handleLand}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+            className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer transition-all active:scale-95 shadow-md"
+            title="Land Drone"
           >
             <PlaneLanding className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Land</span>
@@ -452,12 +324,12 @@ export const FlightSimulator: React.FC = () => {
 
           <button
             onClick={() => setShowTouchJoysticks(!showTouchJoysticks)}
-            className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border font-mono transition-all ${
+            className={`flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-xl border font-mono font-bold transition-all cursor-pointer ${
               showTouchJoysticks
                 ? 'bg-cyan-500/25 border-cyan-400 text-cyan-300 shadow-glow-cyan'
                 : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border-slate-700'
             }`}
-            title="Toggle On-Screen Virtual Joysticks (Desktop / Mobile)"
+            title="Toggle On-Screen Virtual Joysticks (Mouse Click & Drag)"
           >
             <Gamepad2 className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Joysticks</span>
@@ -602,14 +474,6 @@ export const FlightSimulator: React.FC = () => {
             <span className="text-amber-400 font-bold">{droneState.thrust.toFixed(1)}</span>
           </div>
 
-          {/* Live Mobile Controller Status */}
-          {isPhoneConnected && (
-            <div className="flex items-center gap-1.5 bg-emerald-950/90 border border-emerald-400 text-emerald-300 px-3 py-1 rounded-xl shadow-glow-cyan text-[11px] font-bold animate-pulse">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-              <span>📱 PHONE PAIRED ({rxPacketCount} PKTS)</span>
-            </div>
-          )}
-
           <div className="flex items-center gap-3 bg-[#0f172a]/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-cyan-500/30">
             <div className="flex items-center gap-1 text-cyan-300">
               <Clock className="w-3.5 h-3.5" />
@@ -641,17 +505,15 @@ export const FlightSimulator: React.FC = () => {
           </div>
         </div>
 
-        {/* Remote Pairing Prompt Callout when not connected */}
-        {!isPhoneConnected && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#0f172a]/95 backdrop-blur-md border border-cyan-400/50 rounded-2xl px-4 py-2 flex items-center gap-3 text-xs font-mono shadow-glow-cyan">
-            <Smartphone className="w-5 h-5 text-cyan-400 animate-bounce" />
-            <span className="text-slate-200">
-              Want to fly from your phone? Click <strong className="text-cyan-300">"📱 Operate from Phone"</strong> above to scan QR code!
-            </span>
-          </div>
-        )}
+        {/* Computer Flight Controls Helper Callout */}
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#0f172a]/95 backdrop-blur-md border border-cyan-400/50 rounded-2xl px-5 py-2 flex items-center gap-3 text-xs font-mono shadow-glow-cyan pointer-events-none">
+          <Gamepad2 className="w-4 h-4 text-cyan-400 animate-pulse" />
+          <span className="text-slate-200">
+            <strong>COMPUTER CONTROLS:</strong> [W / S] Pitch • [A / D] Roll • [↑ / ↓] Throttle • [← / →] Yaw • [Space] Takeoff
+          </span>
+        </div>
 
-        {/* On-Screen Touch Joysticks (when on mobile or testing) */}
+        {/* On-Screen Touch / Mouse Joysticks */}
         {showTouchJoysticks && (
           <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between pointer-events-auto">
             <div className="bg-[#0a0f1d]/85 backdrop-blur-md p-2 rounded-3xl border border-cyan-500/40 shadow-glow-cyan">
@@ -674,17 +536,6 @@ export const FlightSimulator: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* Mobile Pairing QR Code Modal */}
-      <MobilePairingModal
-        roomCode={roomCode}
-        isOpen={isPairingModalOpen || isPhoneModalOpen}
-        onClose={() => {
-          setIsPairingModalOpen(false);
-          setIsPhoneModalOpen(false);
-        }}
-        isPhoneConnected={isPhoneConnected}
-      />
     </div>
   );
 };

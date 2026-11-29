@@ -56,6 +56,16 @@ export const AdminPortalModal: React.FC = () => {
   // Selected student for Activity Inspector
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
 
+  // Real-time live pulse interval to refresh student activity every 2 seconds
+  const [livePulse, setLivePulse] = useState(0);
+
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      setLivePulse((c) => c + 1);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, []);
+
   // New Student Enrollment Form State
   const [newStudentName, setNewStudentName] = useState('');
   const [newStudentEmail, setNewStudentEmail] = useState('');
@@ -88,11 +98,31 @@ export const AdminPortalModal: React.FC = () => {
       if (saved) {
         return JSON.parse(saved);
       }
+      return [];
     } catch (e) {
       console.error('Error loading student projects', e);
+      return [];
     }
-    return [];
-  }, [currentInspectStudent]);
+  }, [currentInspectStudent, livePulse]);
+
+  // Read real-time live activity state broadcasted from the student's active workspace
+  const currentLiveStudentState = useMemo(() => {
+    if (!currentInspectStudent) return null;
+    try {
+      const cleanEmail = (currentInspectStudent.email || currentInspectStudent.id)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '_');
+      const liveKey = `drone_lab_live_student_state_${cleanEmail}`;
+      const saved = localStorage.getItem(liveKey);
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Error reading live student state', e);
+    }
+    return null;
+  }, [currentInspectStudent, livePulse]);
 
   if (!isAdminPortalOpen || !isAdmin) return null;
 
@@ -500,6 +530,76 @@ export const AdminPortalModal: React.FC = () => {
                         <Trash2 className="w-3.5 h-3.5 text-rose-400" />
                         <span>Remove Student</span>
                       </button>
+                    )}
+                  </div>
+
+                  {/* REAL-TIME LIVE ACTIVITY CARD */}
+                  <div className="mb-4 p-3.5 rounded-2xl bg-slate-950/90 border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.2)] animate-in fade-in">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                        <h4 className="text-xs font-black text-emerald-300 tracking-wide uppercase flex items-center gap-1.5">
+                          <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>LIVELY WATCHING USER'S ACTIVITY (REAL-TIME MONITOR)</span>
+                        </h4>
+                      </div>
+                      {currentLiveStudentState && (
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          Live Heartbeat: <strong className="text-cyan-300">{Math.max(1, Math.round((Date.now() - currentLiveStudentState.lastUpdated) / 1000))}s ago</strong>
+                        </span>
+                      )}
+                    </div>
+
+                    {currentLiveStudentState ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                          <div className="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <span className="text-slate-400 text-[10px]">CURRENT EXPERIMENT:</span>
+                            <div className="text-white font-bold truncate">EX {currentLiveStudentState.expNo}: {currentLiveStudentState.expTitle}</div>
+                          </div>
+                          <div className="p-2 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <span className="text-slate-400 text-[10px]">ACTIVE PROJECT FOLDER:</span>
+                            <div className="text-amber-300 font-bold truncate">{currentLiveStudentState.folderName} / {currentLiveStudentState.projectName}</div>
+                          </div>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-slate-900/90 border border-cyan-500/30 flex items-center justify-between">
+                          <div>
+                            <div className="text-[10px] text-slate-400">HARDWARE ASSEMBLY PROGRESS:</div>
+                            <div className="text-xs font-bold text-white flex items-center gap-2">
+                              <span>{currentLiveStudentState.completedComponentsCount} of {currentLiveStudentState.totalRequiredComponents} parts assembled</span>
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">
+                                {Math.round((currentLiveStudentState.completedComponentsCount / (currentLiveStudentState.totalRequiredComponents || 1)) * 100)}%
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-[10px] text-slate-400">SIMULATION ENGINE:</div>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                              currentLiveStudentState.isSimulationRunning 
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 animate-pulse'
+                                : 'bg-slate-800 text-slate-300'
+                            }`}>
+                              {currentLiveStudentState.isSimulationRunning ? `EXECUTING TEST (${currentLiveStudentState.testThrottle}% THROTTLE)` : 'READY / IDLE'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {currentLiveStudentState.assembledComponentsList?.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            <span className="text-[10px] text-slate-400 py-0.5">Assembled:</span>
+                            {currentLiveStudentState.assembledComponentsList.map((compName: string, i: number) => (
+                              <span key={i} className="text-[10px] bg-slate-900 border border-emerald-500/30 text-emerald-300 px-1.5 py-0.5 rounded font-mono">
+                                ✓ {compName}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="p-3 text-center text-slate-400 text-xs">
+                        Student is signed into the laboratory. Real-time updates appear dynamically when components are assembled or tested.
+                      </div>
                     )}
                   </div>
 

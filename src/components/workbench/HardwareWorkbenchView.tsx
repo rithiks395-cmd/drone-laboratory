@@ -1245,6 +1245,92 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
     testThrottle
   ]);
 
+  // Real-Time CCTV Mouse Tracking & Virtual Screen Mirror Broadcaster
+  useEffect(() => {
+    if (!currentUser || currentUser.role === 'admin') return;
+
+    const cleanEmail = (currentUser.email || currentUser.id).trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const cctvKey = `drone_lab_cctv_student_screen_${cleanEmail}`;
+
+    let lastSent = 0;
+    const broadcastState = (mouseXPct: number, mouseYPct: number, isClicking: boolean) => {
+      const now = Date.now();
+      const cctvState = {
+        studentId: currentUser.id,
+        studentName: currentUser.name,
+        studentEmail: currentUser.email,
+        studentRoll: currentUser.rollNumber,
+        mouseX: mouseXPct,
+        mouseY: mouseYPct,
+        isClicking: isClicking,
+        activeView: 'workbench',
+        expNo: selectedExpNo,
+        expTitle: activeGuide.title,
+        projectName: projectName,
+        folderName: folderName,
+        completedCount: currentCompletedSteps.length,
+        totalRequired: activeExpSteps.length,
+        assembledNames: currentCompletedSteps.map((s) => {
+          const step = activeExpSteps.find((st) => st.stepNo === s);
+          return step ? step.targetComponentName : `Part #${s}`;
+        }),
+        isTestRunning: isTestRunning,
+        testThrottle: testThrottle,
+        searchQuery: searchQuery,
+        timestamp: now,
+      };
+
+      try {
+        localStorage.setItem(cctvKey, JSON.stringify(cctvState));
+      } catch (err) {
+        // ignore storage limits
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const now = Date.now();
+      if (now - lastSent < 35) return;
+      lastSent = now;
+
+      const mouseXPct = Math.min(100, Math.max(0, (e.clientX / window.innerWidth) * 100));
+      const mouseYPct = Math.min(100, Math.max(0, (e.clientY / window.innerHeight) * 100));
+      broadcastState(mouseXPct, mouseYPct, false);
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const mouseXPct = Math.min(100, Math.max(0, (e.clientX / window.innerWidth) * 100));
+      const mouseYPct = Math.min(100, Math.max(0, (e.clientY / window.innerHeight) * 100));
+      broadcastState(mouseXPct, mouseYPct, true);
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      const mouseXPct = Math.min(100, Math.max(0, (e.clientX / window.innerWidth) * 100));
+      const mouseYPct = Math.min(100, Math.max(0, (e.clientY / window.innerHeight) * 100));
+      broadcastState(mouseXPct, mouseYPct, false);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('pointerup', handlePointerUp, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [
+    currentUser, 
+    selectedExpNo, 
+    activeGuide, 
+    projectName, 
+    folderName, 
+    currentCompletedSteps, 
+    activeExpSteps, 
+    isTestRunning, 
+    testThrottle, 
+    searchQuery
+  ]);
+
   // Filter components by search and category
   const filteredComponents = useMemo(() => {
     // When search is empty, do NOT list default components as requested!
@@ -1320,8 +1406,24 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
     if (!component) return;
 
     if (isOfflineExamMode) {
-      // IN OFFLINE EXAM MODE: Allow student to assemble from memory without live error spoilers.
-      // Final errors are detected when student clicks "CHECK ASSEMBLY & DETECT ERRORS".
+      const matchedStep = activeExpSteps.find((s) => s.targetComponentId === droppedCompId);
+      
+      // If user places wrong component: show red error and reject placement
+      if (!matchedStep) {
+        setValidationAlert({
+          type: 'error',
+          title: 'INCORRECT COMPONENT',
+          message: '❌ Please place correct component.',
+          componentName: component.name,
+        });
+
+        setTimeout(() => {
+          setValidationAlert(null);
+        }, 3500);
+        return;
+      }
+
+      // User placed the correct component: install onto blueprint
       setComponents((prev) =>
         prev.map((c) => (c.id === droppedCompId ? { ...c, installed: true } : c))
       );
@@ -1330,23 +1432,18 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
       setIsAssemblyVerified(false);
       setFinalEvaluationResult(null);
 
-      const matchedStep = activeExpSteps.find((s) => s.targetComponentId === droppedCompId);
-      if (matchedStep) {
-        if (!currentCompletedSteps.includes(matchedStep.stepNo)) {
-          const updatedCompleted = [...currentCompletedSteps, matchedStep.stepNo];
-          setCompletedSteps((prev) => ({
-            ...prev,
-            [selectedExpNo]: updatedCompleted,
-          }));
-        }
-      } else {
-        setInvalidPlacedComponents((prev) => [...prev, component.name]);
+      if (!currentCompletedSteps.includes(matchedStep.stepNo)) {
+        const updatedCompleted = [...currentCompletedSteps, matchedStep.stepNo];
+        setCompletedSteps((prev) => ({
+          ...prev,
+          [selectedExpNo]: updatedCompleted,
+        }));
       }
 
       setValidationAlert({
         type: 'success',
-        title: 'PART ASSEMBLED',
-        message: `✓ "${component.name}" placed into workspace assembly.`,
+        title: 'CORRECT COMPONENT ASSEMBLED',
+        message: `✓ Correct component "${component.name}" mounted onto blueprint.`,
         componentName: component.name,
       });
 
@@ -1441,30 +1538,49 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
 
   // Run & Execute Simulation after Full Assembly Verification
   const handleRunAndExecuteWithVerification = () => {
-    const missingSteps = activeExpSteps.filter((s) => !currentCompletedSteps.includes(s.stepNo));
-    const errors: string[] = [];
-
-    if (missingSteps.length > 0) {
-      missingSteps.forEach((s) => {
-        errors.push(`Missing Component: "${s.targetComponentName}" is required but not yet assembled.`);
+    // 1. If workspace is completely empty: show error in red without detailing specific components
+    if (currentCompletedSteps.length === 0) {
+      setFinalEvaluationResult({
+        errors: [
+          'Workspace is empty! No aeronautical components have been assembled.',
+          'Please search and assemble the required hardware components onto the 3D blueprint before executing the simulation.'
+        ],
+        passed: false
       });
-    }
-
-    if (invalidPlacedComponents.length > 0) {
-      const uniqueInvalid = Array.from(new Set(invalidPlacedComponents));
-      uniqueInvalid.forEach((name) => {
-        errors.push(`Incompatible Component: "${name}" does not belong to this experiment configuration.`);
-      });
-    }
-
-    if (errors.length > 0) {
-      setFinalEvaluationResult({ errors, passed: false });
       setIsAssemblyVerified(false);
       setShowFinalEvaluationModal(true);
       return;
     }
 
-    // Assembly 100% complete with 0 errors! Open execution results directly!
+    // 2. If assembly is incomplete: show general error in red without revealing specific missing part names
+    const missingSteps = activeExpSteps.filter((s) => !currentCompletedSteps.includes(s.stepNo));
+    if (missingSteps.length > 0) {
+      setFinalEvaluationResult({
+        errors: [
+          `Assembly incomplete (${currentCompletedSteps.length} of ${activeExpSteps.length} components assembled).`,
+          'Please assemble all required components onto the blueprint before executing the simulation.'
+        ],
+        passed: false
+      });
+      setIsAssemblyVerified(false);
+      setShowFinalEvaluationModal(true);
+      return;
+    }
+
+    if (invalidPlacedComponents.length > 0) {
+      setFinalEvaluationResult({
+        errors: [
+          'Incorrect components detected in workspace!',
+          'Please remove incorrect components and place the correct components.'
+        ],
+        passed: false
+      });
+      setIsAssemblyVerified(false);
+      setShowFinalEvaluationModal(true);
+      return;
+    }
+
+    // Assembly 100% complete with correct components! Open execution results directly!
     setIsAssemblyVerified(true);
     setFinalEvaluationResult(null);
     setShowFinalEvaluationModal(false);
@@ -4272,7 +4388,9 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
                   <h3 className="text-sm font-black text-white uppercase tracking-wider">
                     {finalEvaluationResult.passed
                       ? 'ASSEMBLY 100% VERIFIED'
-                      : `ASSEMBLY ERRORS DETECTED (${finalEvaluationResult.errors.length})`}
+                      : currentCompletedSteps.length === 0
+                        ? 'EXECUTION BLOCKED: WORKSPACE EMPTY'
+                        : 'EXECUTION BLOCKED: ASSEMBLY INCOMPLETE'}
                   </h3>
                   <p className="text-[10px] text-slate-400">{activeGuide.title}</p>
                 </div>

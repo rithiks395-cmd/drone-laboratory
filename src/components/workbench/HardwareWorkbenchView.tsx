@@ -44,7 +44,8 @@ import {
   Wind,
   AlertTriangle,
   ShieldAlert,
-  Gamepad2
+  Gamepad2,
+  Save
 } from 'lucide-react';
 
 // 3D Models
@@ -100,6 +101,7 @@ export interface SavedProject {
   expNo: number;
   savedAt: string;
   completedSteps: number[];
+  installedComponentIds?: string[];
   notes?: string;
   userId?: string;
   userEmail?: string;
@@ -197,6 +199,8 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
   const [savedProjects, setSavedProjects] = useState<SavedProject[]>([]);
   const [showNewProjectModal, setShowNewProjectModal] = useState<boolean>(false);
   const [showFolderBrowserModal, setShowFolderBrowserModal] = useState<boolean>(false);
+  const previousUserRef = useRef<string | null>(null);
+  const isInitialRestoredRef = useRef<boolean>(false);
 
   // Form states for New Project modal
   const [tempProjectName, setTempProjectName] = useState<string>('UAV Quadcopter Assembly');
@@ -667,14 +671,6 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
       setSavedProjects([]);
     }
   }, [userProjectKey, currentUser?.email, currentUser?.id]);
-
-  // Reset active workbench session when user logs out or switches accounts so data is never shared
-  useEffect(() => {
-    setActiveProjectId('');
-    setHasActiveProject(false);
-    setCompletedSteps({});
-    setComponents((prev) => prev.map((c) => ({ ...c, installed: false })));
-  }, [currentUser?.email, currentUser?.id]);
 
   // Save projects to user-isolated localStorage
   const persistProjects = (projects: SavedProject[]) => {
@@ -1250,6 +1246,205 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
     testThrottle
   ]);
 
+  // Auto-save progress to user-isolated localStorage & update active project
+  const autoSaveCurrentProject = (
+    expNum: number,
+    steps: number[],
+    installedIds?: string[]
+  ) => {
+    const timestamp = new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString();
+    const finalInstalled = installedIds || components.filter((c) => c.installed).map((c) => c.id);
+    const currentUserId = currentUser?.email || currentUser?.id || 'guest';
+
+    // 1. Save to user experiment steps session cache
+    const sessionKey = `drone_lab_exp_steps_${currentUserId}`;
+    try {
+      const existing = JSON.parse(localStorage.getItem(sessionKey) || '{}');
+      existing[expNum] = steps;
+      localStorage.setItem(sessionKey, JSON.stringify(existing));
+    } catch (e) {}
+
+    // 2. Update active project or create one in savedProjects
+    let currentId = activeProjectId;
+    let updatedList: SavedProject[] = [];
+
+    if (currentId && savedProjects.some((p) => p.id === currentId)) {
+      updatedList = savedProjects.map((p) => {
+        if (p.id === currentId) {
+          return {
+            ...p,
+            expNo: expNum,
+            completedSteps: steps,
+            installedComponentIds: finalInstalled,
+            savedAt: timestamp,
+          };
+        }
+        return p;
+      });
+    } else {
+      // Find if project already exists for this folder & experiment
+      const existingProj = savedProjects.find(
+        (p) => p.folderName === folderName && p.expNo === expNum
+      );
+      if (existingProj) {
+        currentId = existingProj.id;
+        setActiveProjectId(currentId);
+        updatedList = savedProjects.map((p) =>
+          p.id === currentId
+            ? { ...p, completedSteps: steps, installedComponentIds: finalInstalled, savedAt: timestamp }
+            : p
+        );
+      } else {
+        const newProjId = `proj_${Date.now()}`;
+        currentId = newProjId;
+        setActiveProjectId(newProjId);
+        const newProj: SavedProject = {
+          id: newProjId,
+          name: projectName || `Assembly Project - EX ${expNum}`,
+          folderName: folderName || 'Flight Lab 2026',
+          expNo: expNum,
+          savedAt: timestamp,
+          completedSteps: steps,
+          installedComponentIds: finalInstalled,
+          userId: currentUser?.id || 'guest',
+          userEmail: currentUser?.email || 'guest@psg.aero',
+          userName: currentUser?.name || 'Guest User',
+        };
+        updatedList = [newProj, ...savedProjects];
+      }
+    }
+
+    // Persist to user's saved projects
+    persistProjects(updatedList);
+
+    // Remember last active project & experiment
+    try {
+      localStorage.setItem(`drone_lab_last_active_proj_${currentUserId}`, currentId);
+      localStorage.setItem(`drone_lab_last_exp_${currentUserId}`, String(expNum));
+    } catch (e) {}
+  };
+
+  // Explicit Manual Save button handler
+  const handleSaveCurrentProjectManual = () => {
+    const currentInstalledIds = components.filter((c) => c.installed).map((c) => c.id);
+    autoSaveCurrentProject(selectedExpNo, currentCompletedSteps, currentInstalledIds);
+    setValidationAlert({
+      type: 'success',
+      title: 'PROJECT WORK SAVED',
+      message: `✓ Saved to folder "${folderName}" (${projectName})! All past assembly activities preserved.`,
+      componentName: 'Saved',
+    });
+    setTimeout(() => {
+      setValidationAlert(null);
+    }, 3500);
+  };
+
+  // Switch experiment seamlessly without losing previous experiment's progress
+  const handleSwitchExperiment = (newExp: number) => {
+    if (newExp === selectedExpNo) return;
+
+    // 1. Auto-save current experiment first
+    const currentInstalledIds = components.filter((c) => c.installed).map((c) => c.id);
+    autoSaveCurrentProject(selectedExpNo, currentCompletedSteps, currentInstalledIds);
+
+    // 2. Set new experiment
+    setSelectedExpNo(newExp);
+    setIsAssemblyVerified(false);
+    setFinalEvaluationResult(null);
+    setInvalidPlacedComponents([]);
+    setShowOutputModal(false);
+
+    // 3. Find if there is a saved project for new experiment in this folder
+    const matchingProj = savedProjects.find(
+      (p) => p.expNo === newExp && (p.folderName === folderName || p.id === activeProjectId)
+    ) || savedProjects.find((p) => p.expNo === newExp);
+
+    let nextCompletedSteps: number[] = [];
+    let nextInstalledIds: string[] = [];
+
+    if (matchingProj && matchingProj.completedSteps && matchingProj.completedSteps.length > 0) {
+      nextCompletedSteps = matchingProj.completedSteps;
+      const guide = experimentGuides[newExp];
+      nextInstalledIds = matchingProj.installedComponentIds || guide?.steps
+        .filter((s) => nextCompletedSteps.includes(s.stepNo))
+        .map((s) => s.targetComponentId) || [];
+      setActiveProjectId(matchingProj.id);
+      setProjectName(matchingProj.name);
+      setFolderName(matchingProj.folderName);
+    } else {
+      const currentUserId = currentUser?.email || currentUser?.id || 'guest';
+      const sessionKey = `drone_lab_exp_steps_${currentUserId}`;
+      try {
+        const cached = JSON.parse(localStorage.getItem(sessionKey) || '{}');
+        if (cached[newExp] && cached[newExp].length > 0) {
+          nextCompletedSteps = cached[newExp];
+          const guide = experimentGuides[newExp];
+          nextInstalledIds = guide?.steps
+            .filter((s) => nextCompletedSteps.includes(s.stepNo))
+            .map((s) => s.targetComponentId) || [];
+        }
+      } catch (e) {}
+    }
+
+    setCompletedSteps((prev) => ({
+      ...prev,
+      [newExp]: nextCompletedSteps,
+    }));
+
+    setComponents((prev) =>
+      prev.map((c) => ({
+        ...c,
+        installed: nextInstalledIds.includes(c.id),
+      }))
+    );
+
+    setUndoStack(nextInstalledIds);
+    setRedoStack([]);
+  };
+
+  // Restore saved folder work on initial load or account login
+  useEffect(() => {
+    const currentUserId = currentUser?.email || currentUser?.id || 'guest';
+    if (previousUserRef.current && previousUserRef.current !== currentUserId) {
+      isInitialRestoredRef.current = false;
+    }
+    previousUserRef.current = currentUserId;
+
+    if (isInitialRestoredRef.current) return;
+    if (savedProjects.length === 0) return;
+
+    const lastActiveId = localStorage.getItem(`drone_lab_last_active_proj_${currentUserId}`);
+    const lastExp = Number(localStorage.getItem(`drone_lab_last_exp_${currentUserId}`) || '1');
+
+    const targetProj = (lastActiveId && savedProjects.find((p) => p.id === lastActiveId)) ||
+      savedProjects.find((p) => p.expNo === lastExp) ||
+      savedProjects[0];
+
+    if (targetProj) {
+      isInitialRestoredRef.current = true;
+      setActiveProjectId(targetProj.id);
+      setProjectName(targetProj.name);
+      setFolderName(targetProj.folderName);
+      setSelectedExpNo(targetProj.expNo);
+      const steps = targetProj.completedSteps || [];
+      setCompletedSteps((prev) => ({ ...prev, [targetProj.expNo]: steps }));
+
+      const guide = experimentGuides[targetProj.expNo];
+      const completedIds = targetProj.installedComponentIds || guide?.steps
+        .filter((s) => steps.includes(s.stepNo))
+        .map((s) => s.targetComponentId) || [];
+
+      setComponents((prev) =>
+        prev.map((c) => ({
+          ...c,
+          installed: completedIds.includes(c.id),
+        }))
+      );
+      setUndoStack(completedIds);
+      setHasActiveProject(true);
+    }
+  }, [savedProjects, currentUser?.email, currentUser?.id, experimentGuides]);
+
   // Filter components by search and category
   const filteredComponents = useMemo(() => {
     // When search is empty or fewer than 2 characters, do NOT list components!
@@ -1360,13 +1555,18 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
       setIsAssemblyVerified(false);
       setFinalEvaluationResult(null);
 
+      let updatedCompleted = currentCompletedSteps;
       if (!currentCompletedSteps.includes(matchedStep.stepNo)) {
-        const updatedCompleted = [...currentCompletedSteps, matchedStep.stepNo];
+        updatedCompleted = [...currentCompletedSteps, matchedStep.stepNo];
         setCompletedSteps((prev) => ({
           ...prev,
           [selectedExpNo]: updatedCompleted,
         }));
       }
+
+      // Automatically preserve assembled components in saved project folder!
+      const currentInstalledIds = [...components.filter(c => c.installed || c.id === droppedCompId).map(c => c.id)];
+      autoSaveCurrentProject(selectedExpNo, updatedCompleted, currentInstalledIds);
 
       setValidationAlert({
         type: 'success',
@@ -1398,12 +1598,8 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
       setRedoStack([]);
 
       // Auto-save progress to saved projects
-      if (activeProjectId) {
-        const updated = savedProjects.map((p) =>
-          p.id === activeProjectId ? { ...p, completedSteps: updatedCompleted } : p
-        );
-        persistProjects(updated);
-      }
+      const currentInstalledIds = [...components.filter(c => c.installed || c.id === droppedCompId).map(c => c.id)];
+      autoSaveCurrentProject(selectedExpNo, updatedCompleted, currentInstalledIds);
 
       const isNowFullyDone = updatedCompleted.length === activeExpSteps.length;
 
@@ -1508,6 +1704,9 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
       setInvalidPlacedComponents(prev => prev.filter(name => name !== undoneComp.name));
     }
 
+    const remainingInstalled = components.filter(c => c.installed && c.id !== lastCompId).map(c => c.id);
+    autoSaveCurrentProject(selectedExpNo, updatedCompleted, remainingInstalled);
+
     setValidationAlert({
       type: 'success',
       title: 'ACTION UNDONE',
@@ -1611,16 +1810,19 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
     setSelectedExpNo(proj.expNo);
 
     // Restore completed steps
+    const restoredSteps = proj.completedSteps || [];
     setCompletedSteps((prev) => ({
       ...prev,
-      [proj.expNo]: proj.completedSteps || [],
+      [proj.expNo]: restoredSteps,
     }));
 
     // Find target components belonging to completed steps and mark installed
     const guide = experimentGuides[proj.expNo];
-    const completedIds = guide?.steps
-      .filter((s) => (proj.completedSteps || []).includes(s.stepNo))
-      .map((s) => s.targetComponentId) || [];
+    const completedIds = (proj.installedComponentIds && proj.installedComponentIds.length > 0)
+      ? proj.installedComponentIds
+      : guide?.steps
+        .filter((s) => restoredSteps.includes(s.stepNo))
+        .map((s) => s.targetComponentId) || [];
 
     setComponents((prev) =>
       prev.map((c) => ({
@@ -1629,11 +1831,17 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
       }))
     );
 
-    setUndoStack([]);
+    setUndoStack(completedIds);
     setRedoStack([]);
     setShowFolderBrowserModal(false);
     setHasActiveProject(true);
     setRightPanelTab('components');
+
+    const currentUserId = currentUser?.email || currentUser?.id || 'guest';
+    try {
+      localStorage.setItem(`drone_lab_last_active_proj_${currentUserId}`, proj.id);
+      localStorage.setItem(`drone_lab_last_exp_${currentUserId}`, String(proj.expNo));
+    } catch (e) {}
   };
 
   // Delete a Saved Project
@@ -2078,12 +2286,26 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
         {/* Left: Project Folder & New/Switch Project */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setHasActiveProject(false)}
+            onClick={() => {
+              const currentInstalledIds = components.filter(c => c.installed).map(c => c.id);
+              autoSaveCurrentProject(selectedExpNo, currentCompletedSteps, currentInstalledIds);
+              setHasActiveProject(false);
+            }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/60 font-bold transition-all cursor-pointer shrink-0 shadow-sm"
-            title="Return to Welcome Screen & Project Folders"
+            title="Return to Welcome Screen & Saved Project Folders"
           >
             <FolderPlus className="w-3.5 h-3.5 text-amber-400" />
             <span>PROJECTS</span>
+          </button>
+
+          {/* EXPLICIT SAVE PROJECT BUTTON */}
+          <button
+            onClick={handleSaveCurrentProjectManual}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-xs transition-all shadow-[0_0_15px_rgba(16,185,129,0.4)] cursor-pointer active:scale-95 shrink-0"
+            title="Save current assembly progress to this project folder"
+          >
+            <Save className="w-3.5 h-3.5 text-white" />
+            <span className="hidden sm:inline">SAVE WORK</span>
           </button>
 
           {/* 3D DRONE FLIGHT SIMULATOR BUTTON (Fly directly on computer) */}
@@ -2101,14 +2323,7 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
             <span className="text-cyan-400 font-bold hidden sm:inline">EXPERIMENT:</span>
             <select
               value={selectedExpNo}
-              onChange={(e) => {
-                const newExp = Number(e.target.value);
-                setSelectedExpNo(newExp);
-                setIsAssemblyVerified(false);
-                setFinalEvaluationResult(null);
-                setInvalidPlacedComponents([]);
-                setShowOutputModal(false);
-              }}
+              onChange={(e) => handleSwitchExperiment(Number(e.target.value))}
               className="bg-transparent text-amber-300 font-bold focus:outline-none cursor-pointer text-xs"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
@@ -2117,6 +2332,12 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-cyan-500/30 text-slate-300 shrink-0 text-[11px]">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span className="text-cyan-400 font-bold truncate max-w-[110px]">{folderName} /</span>
+            <span className="text-amber-300 font-bold truncate max-w-[130px]">{projectName}</span>
           </div>
 
           {/* OFFLINE EXAM MODE BADGE (PERMANENTLY OFFLINE AS REQUESTED) */}

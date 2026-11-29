@@ -29,7 +29,8 @@ import {
   Smartphone,
   Radio,
   CheckCircle2,
-  Gamepad2
+  Gamepad2,
+  ArrowLeft
 } from 'lucide-react';
 
 interface DroneFlightState {
@@ -124,7 +125,7 @@ const DroneFlightEntity: React.FC<{
 };
 
 export const FlightSimulator: React.FC = () => {
-  const { atmosphereTheme, toggleAtmosphereTheme, graphicsQuality, isPhoneModalOpen, setIsPhoneModalOpen } = useLab();
+  const { atmosphereTheme, toggleAtmosphereTheme, graphicsQuality, isPhoneModalOpen, setIsPhoneModalOpen, setActiveView } = useLab();
   const isDay = atmosphereTheme === 'day';
 
   const [droneState, setDroneState] = useState<DroneFlightState>({
@@ -383,9 +384,19 @@ export const FlightSimulator: React.FC = () => {
   return (
     <div className="h-full flex flex-col gap-2 p-2 sm:p-4 text-slate-200 overflow-hidden select-none">
       {/* Top Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3 rounded-xl bg-[#0f172a] border border-cyan-500/20">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3 rounded-2xl bg-[#0f172a] border border-cyan-500/30 shadow-lg">
+        <div className="flex items-center gap-2.5">
+          {/* RETURN TO WORKBENCH BUTTON */}
+          <button
+            onClick={() => setActiveView('hardware-workbench')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-cyan-300 border border-cyan-500/50 text-xs font-mono font-bold shadow-md transition-all active:scale-95 cursor-pointer hover:border-cyan-400 group"
+            title="Return to Hardware Assembly Workbench"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
+            <span>Workbench</span>
+          </button>
+
+          <div className="p-1.5 rounded-xl bg-cyan-500/20 text-cyan-300">
             <Compass className="w-4 h-4" />
           </div>
           <div>
@@ -393,16 +404,16 @@ export const FlightSimulator: React.FC = () => {
               <span>3D Drone Flight Simulator</span>
               {isPhoneConnected ? (
                 <span className="text-[9px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-400" /> PHONE CONNECTED
+                  <CheckCircle2 className="w-3 h-3 text-emerald-400" /> PHONE ACTIVE
                 </span>
               ) : (
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                  READY
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
+                  COMPUTER CONTROLS READY
                 </span>
               )}
             </h2>
-            <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
-              Control via your phone touchscreen while viewing on this screen!
+            <span className="text-[10px] text-cyan-300 font-mono hidden md:inline">
+              Fly using Computer Keys: <strong>W/S</strong> (Pitch), <strong>A/D</strong> (Roll), <strong>↑/↓</strong> (Throttle), <strong>←/→</strong> (Yaw)
             </span>
           </div>
         </div>

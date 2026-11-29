@@ -43,7 +43,8 @@ import {
   Scale,
   Wind,
   AlertTriangle,
-  ShieldAlert
+  ShieldAlert,
+  Gamepad2
 } from 'lucide-react';
 
 // 3D Models
@@ -2030,6 +2031,16 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
           >
             <FolderPlus className="w-3.5 h-3.5 text-amber-400" />
             <span>PROJECTS</span>
+          </button>
+
+          {/* 3D DRONE FLIGHT SIMULATOR BUTTON (Fly directly on computer) */}
+          <button
+            onClick={() => setActiveView('flight-simulator')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black tracking-wide shadow-glow-cyan border border-cyan-300/60 transition-all cursor-pointer active:scale-95 shrink-0"
+            title="Open 3D Drone Flight Simulator - Fly drone directly on computer with keyboard controls (WASD / Arrow Keys)"
+          >
+            <Gamepad2 className="w-3.5 h-3.5 text-cyan-200 animate-pulse" />
+            <span>3D SIMULATOR</span>
           </button>
 
           {isOfflineExamMode ? (

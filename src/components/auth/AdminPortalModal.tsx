@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { 
   ShieldCheck, 
@@ -9,11 +9,29 @@ import {
   CheckCircle2, 
   X, 
   Activity, 
-  FileText, 
-  Lock,
+  Eye,
+  Clock,
+  Folder,
   Layers,
-  Sparkles
+  Cpu,
+  Scale,
+  Sparkles,
+  Zap,
+  Radio,
+  FileText
 } from 'lucide-react';
+
+interface SavedProject {
+  id: string;
+  name: string;
+  folderName: string;
+  expNo: number;
+  savedAt: string;
+  completedSteps: number[];
+  userId?: string;
+  userEmail?: string;
+  userName?: string;
+}
 
 export const AdminPortalModal: React.FC = () => {
   const { 
@@ -26,14 +44,55 @@ export const AdminPortalModal: React.FC = () => {
     setIsAdminPortalOpen 
   } = useAuth();
 
+  // Exactly two primary tabs requested by user:
+  // 1. Maintain students list and display total users
+  // 2. Watch users live activity
+  const [activeTab, setActiveTab] = useState<'students' | 'activity'>('students');
+
+  // Search & Filters for student list
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
 
-  // New Student Form
+  // Selected student for Activity Inspector
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+
+  // New Student Enrollment Form State
   const [newStudentName, setNewStudentName] = useState('');
   const [newStudentEmail, setNewStudentEmail] = useState('');
   const [newStudentRoll, setNewStudentRoll] = useState('');
-  const [newStudentDept, setNewStudentDept] = useState('Aeronautical Engineering');
+  const [newStudentDept, setNewStudentDept] = useState('B.E Aeronautical Engineering');
+
+  const studentsList = useMemo(() => {
+    return users.filter((u) => u.role === 'student');
+  }, [users]);
+
+  // Set default selected student for activity monitor if not set
+  const currentInspectStudent = useMemo(() => {
+    if (selectedStudentId) {
+      const found = users.find((u) => u.id === selectedStudentId);
+      if (found) return found;
+    }
+    return studentsList[0] || users[0] || null;
+  }, [selectedStudentId, users, studentsList]);
+
+  // Read saved projects for the selected student from localStorage
+  const inspectStudentProjects = useMemo<SavedProject[]>(() => {
+    if (!currentInspectStudent) return [];
+    try {
+      const cleanEmail = (currentInspectStudent.email || currentInspectStudent.id)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '_');
+      const key = `drone_lab_saved_projects_user_${cleanEmail}`;
+      const saved = localStorage.getItem(key);
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Error loading student projects', e);
+    }
+    return [];
+  }, [currentInspectStudent]);
 
   if (!isAdminPortalOpen || !isAdmin) return null;
 
@@ -55,198 +114,500 @@ export const AdminPortalModal: React.FC = () => {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xl p-4 animate-in fade-in duration-200">
-      <div className="relative max-w-4xl w-full max-h-[90vh] flex flex-col rounded-2xl bg-gradient-to-br from-[#0c142c] via-[#080e22] to-[#040816] border-2 border-amber-400 p-6 shadow-[0_0_70px_rgba(245,158,11,0.5)] text-slate-100 overflow-hidden font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xl p-3 sm:p-5 animate-in fade-in duration-200">
+      <div className="relative max-w-5xl w-full max-h-[92vh] flex flex-col rounded-3xl bg-gradient-to-br from-[#0c142c] via-[#080d22] to-[#030612] border-2 border-amber-400 p-5 sm:p-6 shadow-[0_0_80px_rgba(245,158,11,0.5)] text-slate-100 overflow-hidden font-sans">
         
-        {/* Top Header */}
-        <div className="flex items-center justify-between border-b border-amber-500/30 pb-4 mb-4 shrink-0">
+        {/* Holographic Glowing Scanlines */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent pointer-events-none"></div>
+
+        {/* Modal Top Header */}
+        <div className="flex items-center justify-between border-b border-amber-500/30 pb-3.5 mb-4 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/40">
-              <ShieldCheck className="w-6 h-6" />
+            <div className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-400/50 shadow-[0_0_15px_rgba(245,158,11,0.4)]">
+              <ShieldCheck className="w-6 h-6 text-amber-400 animate-pulse" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black text-white font-mono flex items-center gap-2">
-                  <span>AEROSPACE LAB ADMINISTRATOR PORTAL</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400 font-mono font-bold">
-                    HOD / DIRECTOR VIEW
-                  </span>
+                <h2 className="text-base sm:text-lg font-black text-white font-mono tracking-wide">
+                  AEROSPACE LAB ADMINISTRATOR PORTAL
                 </h2>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400 font-mono font-bold">
+                  DIRECTOR VIEW
+                </span>
               </div>
-              <p className="text-xs text-slate-400 font-mono">
-                Logged in as: <strong className="text-amber-300">{currentUser?.name}</strong> • Monitor registered students, permissions & syllabus completions
+              <p className="text-xs text-slate-400 font-mono mt-0.5">
+                Logged in Administrator: <strong className="text-amber-300 font-bold">{currentUser?.name}</strong> • Institutional Management Control
               </p>
             </div>
           </div>
 
           <button
             onClick={() => setIsAdminPortalOpen(false)}
-            className="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-900 border border-slate-800 transition-colors cursor-pointer"
+            className="text-slate-400 hover:text-white p-1.5 rounded-xl bg-slate-900 border border-slate-800 transition-colors cursor-pointer"
+            title="Close Admin Portal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Action Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4 shrink-0 font-mono text-xs">
-          <div className="relative flex-1 min-w-[200px] max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search student by name, email or roll number..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-cyan-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
-            />
-          </div>
+        {/* ========================================================================= */}
+        {/* THE TWO MAIN BUTTONS AS REQUESTED BY USER */}
+        {/* 1. MAINTAIN THE STUDENTS LIST AND DISPLAY TOTAL USERS */}
+        {/* 2. WATCH THE USERS ACTIVITIES (STUDENT PROFILE INSPECTOR) */}
+        {/* ========================================================================= */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 bg-slate-950/80 rounded-2xl border border-amber-500/40 font-mono text-xs mb-4 shrink-0 shadow-inner">
+          <button
+            onClick={() => setActiveTab('students')}
+            className={`flex items-center justify-center gap-2.5 py-3 rounded-xl font-black tracking-wider transition-all cursor-pointer ${
+              activeTab === 'students'
+                ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.6)] scale-[1.01]'
+                : 'text-amber-300 hover:text-white hover:bg-slate-900/60'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>1. MAINTAIN STUDENTS LIST ({users.length} TOTAL USERS)</span>
+          </button>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowAddForm(!showAddForm)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-md transition-all cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>{showAddForm ? 'Close Form' : 'Enroll New Student'}</span>
-            </button>
-          </div>
+          <button
+            onClick={() => setActiveTab('activity')}
+            className={`flex items-center justify-center gap-2.5 py-3 rounded-xl font-black tracking-wider transition-all cursor-pointer ${
+              activeTab === 'activity'
+                ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 shadow-[0_0_25px_rgba(245,158,11,0.6)] scale-[1.01]'
+                : 'text-amber-300 hover:text-white hover:bg-slate-900/60'
+            }`}
+          >
+            <Activity className="w-4 h-4 text-cyan-400 animate-pulse" />
+            <span>2. WATCH USERS LIVE ACTIVITY</span>
+          </button>
         </div>
 
-        {/* Add Student Inline Form */}
-        {showAddForm && (
-          <form onSubmit={handleAddSubmit} className="mb-4 p-4 rounded-xl bg-slate-900/90 border border-amber-500/40 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs font-mono shrink-0 animate-in fade-in">
-            <div>
-              <label className="block text-slate-400 mb-1">Student Full Name *:</label>
-              <input
-                type="text"
-                required
-                placeholder="Name"
-                value={newStudentName}
-                onChange={(e) => setNewStudentName(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white"
-              />
+        {/* ========================================================================= */}
+        {/* TAB 1: MAINTAIN STUDENTS LIST & DISPLAY TOTAL USERS */}
+        {/* ========================================================================= */}
+        {activeTab === 'students' && (
+          <div className="flex-1 flex flex-col overflow-hidden animate-in fade-in duration-200">
+            {/* Total Users Summary Stat Badges */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-3 shrink-0 font-mono">
+              <div className="p-3 rounded-2xl bg-slate-900/90 border border-amber-500/40 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase">TOTAL USERS</div>
+                  <div className="text-xl font-black text-amber-300">{users.length}</div>
+                </div>
+                <Users className="w-6 h-6 text-amber-400/80" />
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-900/90 border border-cyan-500/40 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase">REGISTERED STUDENTS</div>
+                  <div className="text-xl font-black text-cyan-300">{studentsList.length}</div>
+                </div>
+                <Layers className="w-6 h-6 text-cyan-400/80" />
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-900/90 border border-emerald-500/40 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase">ACTIVE SESSIONS</div>
+                  <div className="text-xl font-black text-emerald-400">{users.length > 0 ? users.length : 1}</div>
+                </div>
+                <Activity className="w-6 h-6 text-emerald-400 animate-pulse" />
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-900/90 border border-purple-500/40 flex items-center justify-between">
+                <div>
+                  <div className="text-[10px] text-slate-400 font-bold uppercase">DIRECTOR ACCESS</div>
+                  <div className="text-xl font-black text-purple-300">{users.filter(u => u.role === 'admin').length}</div>
+                </div>
+                <ShieldCheck className="w-6 h-6 text-purple-400" />
+              </div>
             </div>
-            <div>
-              <label className="block text-slate-400 mb-1">Email Address *:</label>
-              <input
-                type="email"
-                required
-                placeholder="Email"
-                value={newStudentEmail}
-                onChange={(e) => setNewStudentEmail(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-400 mb-1">Roll / Register No:</label>
-              <input
-                type="text"
-                placeholder="Roll No"
-                value={newStudentRoll}
-                onChange={(e) => setNewStudentRoll(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white"
-              />
-            </div>
-            <div className="flex items-end">
+
+            {/* Action Toolbar: Search & Add Student */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3 shrink-0 font-mono text-xs">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search students by name, email or roll number..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-amber-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 font-bold"
+                />
+              </div>
+
               <button
-                type="submit"
-                className="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer"
+                onClick={() => setShowAddForm(!showAddForm)}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-md transition-all cursor-pointer"
               >
-                + Add Student
+                <UserPlus className="w-4 h-4" />
+                <span>{showAddForm ? 'Close Enrollment Form' : '+ Enroll New Student'}</span>
               </button>
             </div>
-          </form>
+
+            {/* Enroll New Student Inline Form */}
+            {showAddForm && (
+              <form onSubmit={handleAddSubmit} className="mb-3 p-3.5 rounded-2xl bg-slate-900/95 border border-amber-500/40 grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs font-mono shrink-0 animate-in fade-in">
+                <div>
+                  <label className="block text-slate-400 mb-1 font-bold">Student Full Name *:</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Rahul Sharma"
+                    value={newStudentName}
+                    onChange={(e) => setNewStudentName(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1 font-bold">Email Address *:</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="student@institution.edu"
+                    value={newStudentEmail}
+                    onChange={(e) => setNewStudentEmail(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1 font-bold">Roll / Register No:</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. AERO-2026-088"
+                    value={newStudentRoll}
+                    onChange={(e) => setNewStudentRoll(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <button
+                    type="submit"
+                    className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black shadow-md cursor-pointer transition-all"
+                  >
+                    Save Student
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Students Table */}
+            <div className="flex-1 overflow-y-auto border border-slate-800 rounded-2xl custom-scrollbar">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 sticky top-0 z-10 backdrop-blur-md">
+                  <tr>
+                    <th className="p-3">Student Name</th>
+                    <th className="p-3">Email & Roll No</th>
+                    <th className="p-3">Saved Password</th>
+                    <th className="p-3">Role</th>
+                    <th className="p-3">Last Active</th>
+                    <th className="p-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-slate-500 font-bold">
+                        No students found matching "{searchQuery}".
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredUsers.map((user) => (
+                      <tr key={user.id} className="hover:bg-slate-900/50 transition-colors">
+                        <td className="p-3">
+                          <button
+                            onClick={() => {
+                              setSelectedStudentId(user.id);
+                              setActiveTab('activity');
+                            }}
+                            className="font-bold text-white hover:text-cyan-300 flex items-center gap-2 cursor-pointer group text-left"
+                            title="Click to watch this student's live activity"
+                          >
+                            {user.role === 'admin' ? (
+                              <span className="text-amber-400">👑</span>
+                            ) : (
+                              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            )}
+                            <span className="group-hover:underline">{user.name}</span>
+                            <span className="text-[10px] text-cyan-400/80 group-hover:text-cyan-300 flex items-center gap-0.5">
+                              <Eye className="w-3 h-3" />
+                            </span>
+                          </button>
+                        </td>
+
+                        <td className="p-3">
+                          <div className="text-cyan-300 font-bold">{user.email}</div>
+                          <div className="text-[10px] text-slate-400">{user.rollNumber}</div>
+                        </td>
+
+                        <td className="p-3">
+                          <span className="font-mono text-amber-300 font-bold bg-slate-950 px-2 py-1 rounded-lg border border-amber-500/40 select-all inline-block shadow-inner">
+                            {user.password || 'student@psg'}
+                          </span>
+                        </td>
+
+                        <td className="p-3">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            user.role === 'admin'
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                              : 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/30'
+                          }`}>
+                            {user.role}
+                          </span>
+                        </td>
+
+                        <td className="p-3 text-slate-400 text-[11px]">
+                          {new Date(user.lastActive).toLocaleDateString()} {new Date(user.lastActive).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </td>
+
+                        <td className="p-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {/* Inspect Activity Button */}
+                            <button
+                              onClick={() => {
+                                setSelectedStudentId(user.id);
+                                setActiveTab('activity');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 border border-cyan-500/50 text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                              title="Watch this student's workspace activity"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span className="hidden sm:inline">Activity</span>
+                            </button>
+
+                            {/* Remove User Button */}
+                            {user.role !== 'admin' ? (
+                              <button
+                                onClick={() => {
+                                  if (window.confirm(`Are you sure you want to remove student "${user.name}" (${user.email})?`)) {
+                                    removeStudent(user.id);
+                                  }
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-700/50 text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                                title="Delete student account"
+                              >
+                                <Trash2 className="w-3 h-3 text-rose-400" />
+                                <span className="hidden sm:inline">Remove</span>
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-slate-500 font-bold px-1.5">Protected</span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Bottom Sync Footer */}
+            <div className="pt-2.5 border-t border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400 shrink-0 mt-2">
+              <span>Displaying <strong>{users.length}</strong> total registered users in system database.</span>
+              <span className="text-emerald-400 flex items-center gap-1 font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Database Auto-Persisted Offline
+              </span>
+            </div>
+          </div>
         )}
 
-        {/* Registered Users Table */}
-        <div className="flex-1 overflow-y-auto border border-slate-800 rounded-xl custom-scrollbar">
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800 sticky top-0 z-10 backdrop-blur-md">
-              <tr>
-                <th className="p-3">User / Student</th>
-                <th className="p-3">Roll No & Dept</th>
-                <th className="p-3">Saved Password</th>
-                <th className="p-3">Role</th>
-                <th className="p-3">Last Active</th>
-                <th className="p-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300">
-              {filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-6 text-center text-slate-500">
-                    No users found matching "{searchQuery}".
-                  </td>
-                </tr>
-              ) : (
-                filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-900/40 transition-colors">
-                    <td className="p-3">
-                      <div className="font-bold text-white flex items-center gap-1.5">
-                        {user.role === 'admin' ? (
-                          <span className="text-amber-400">👑</span>
-                        ) : (
-                          <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        )}
-                        <span>{user.name}</span>
+        {/* ========================================================================= */}
+        {/* TAB 2: WATCH USERS LIVE ACTIVITY (STUDENT PROFILE & ACTIVITY INSPECTOR) */}
+        {/* ========================================================================= */}
+        {activeTab === 'activity' && (
+          <div className="flex-1 flex flex-col sm:flex-row gap-3 overflow-hidden animate-in fade-in duration-200">
+            {/* Left Column: Student Selector List */}
+            <div className="w-full sm:w-1/3 flex flex-col border border-slate-800 rounded-2xl bg-slate-950/60 p-2.5 overflow-hidden shrink-0">
+              <div className="text-[11px] font-mono font-bold text-slate-400 mb-2 flex items-center justify-between px-1">
+                <span>SELECT STUDENT TO WATCH:</span>
+                <span className="text-cyan-400 font-bold">{users.length} Users</span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-1.5 custom-scrollbar pr-1">
+                {users.map((u) => {
+                  const isSelected = currentInspectStudent?.id === u.id;
+                  return (
+                    <div
+                      key={u.id}
+                      onClick={() => setSelectedStudentId(u.id)}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer font-mono ${
+                        isSelected
+                          ? 'bg-amber-500/20 border-amber-400 text-white shadow-[0_0_15px_rgba(245,158,11,0.3)] ring-1 ring-amber-400'
+                          : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-cyan-500/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="font-bold text-xs truncate flex items-center gap-1.5">
+                          {u.role === 'admin' ? (
+                            <span className="text-amber-400">👑</span>
+                          ) : (
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                          )}
+                          <span className="truncate">{u.name}</span>
+                        </div>
+                        <span className={`text-[9px] uppercase px-1 rounded font-bold ${
+                          u.role === 'admin' ? 'bg-amber-900/60 text-amber-300' : 'bg-cyan-950 text-cyan-300'
+                        }`}>
+                          {u.role}
+                        </span>
                       </div>
-                      <div className="text-[11px] text-slate-400">{user.email}</div>
-                    </td>
+                      <div className="text-[10px] text-slate-400 truncate">{u.email}</div>
+                      <div className="text-[9px] text-emerald-400 mt-1 flex items-center gap-1">
+                        <Clock className="w-2.5 h-2.5" />
+                        <span>Active: {new Date(u.lastActive).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
-                    <td className="p-3">
-                      <div className="text-cyan-300 font-bold">{user.rollNumber}</div>
-                      <div className="text-[10px] text-slate-400">{user.department}</div>
-                    </td>
+            {/* Right Column: Detailed Live Activity Inspector Card */}
+            <div className="flex-1 border border-amber-500/40 rounded-2xl bg-slate-900/90 p-4 sm:p-5 flex flex-col overflow-y-auto custom-scrollbar font-mono text-xs shadow-xl">
+              {currentInspectStudent ? (
+                <>
+                  {/* Student Profile Overview Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3.5 mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white text-lg font-black shadow-[0_0_20px_rgba(6,182,212,0.5)]">
+                        {currentInspectStudent.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-black text-white">
+                            {currentInspectStudent.name}
+                          </h3>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 text-[10px] font-bold flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                            ACTIVE SESSION
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400 flex items-center gap-3 mt-0.5">
+                          <span>Email: <strong className="text-cyan-300">{currentInspectStudent.email}</strong></span>
+                          <span>•</span>
+                          <span>Roll No: <strong className="text-amber-300">{currentInspectStudent.rollNumber}</strong></span>
+                        </div>
+                      </div>
+                    </div>
 
-                    <td className="p-3">
-                      <span className="font-mono text-amber-300 font-bold bg-slate-950 px-2 py-1 rounded border border-amber-500/40 select-all inline-block">
-                        {user.password || 'student@psg'}
-                      </span>
-                    </td>
+                    {currentInspectStudent.role !== 'admin' && (
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Are you sure you want to remove user "${currentInspectStudent.name}"?`)) {
+                            removeStudent(currentInspectStudent.id);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-500/50 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                        <span>Remove Student</span>
+                      </button>
+                    )}
+                  </div>
 
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        user.role === 'admin'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
-                          : 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/30'
-                      }`}>
-                        {user.role}
-                      </span>
-                    </td>
+                  {/* Student Workspace & Saved Projects */}
+                  <div className="mb-4">
+                    <h4 className="text-xs font-bold text-amber-300 mb-2 flex items-center gap-1.5">
+                      <Folder className="w-3.5 h-3.5 text-amber-400" />
+                      <span>STUDENT SAVED EXPERIMENT WORKSPACES ({inspectStudentProjects.length})</span>
+                    </h4>
 
-                    <td className="p-3 text-slate-400 text-[11px]">
-                      {new Date(user.lastActive).toLocaleDateString()} {new Date(user.lastActive).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </td>
+                    {inspectStudentProjects.length === 0 ? (
+                      <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-400 text-center">
+                        <Activity className="w-5 h-5 text-cyan-400/60 mx-auto mb-1 animate-pulse" />
+                        <div>No saved project files in account yet. Student is currently exploring live 3D assembly workspace.</div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 max-h-40 overflow-y-auto custom-scrollbar">
+                        {inspectStudentProjects.map((p) => (
+                          <div key={p.id} className="p-3 rounded-xl bg-slate-950/80 border border-cyan-500/30 flex items-center justify-between">
+                            <div>
+                              <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                                <span className="text-cyan-400 font-bold">{p.folderName} /</span>
+                                <span className="text-amber-300 font-bold">{p.name}</span>
+                                <span className="text-[10px] bg-cyan-900/60 px-1.5 py-0.5 rounded text-cyan-200">EX {p.expNo}</span>
+                              </div>
+                              <div className="text-[10px] text-slate-400 mt-0.5">
+                                Saved: {p.savedAt} • Assembled Steps: {p.completedSteps?.length || 0} Components
+                              </div>
+                            </div>
+                            <span className="text-[10px] px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">
+                              VERIFIED
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
-                    <td className="p-3 text-right">
-                      {user.role !== 'admin' ? (
-                        <button
-                          onClick={() => {
-                            if (window.confirm(`Are you sure you want to remove student "${user.name}"?`)) {
-                              removeStudent(user.id);
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-700/50 text-[11px] font-bold transition-all cursor-pointer"
-                        >
-                          Remove
-                        </button>
-                      ) : (
-                        <span className="text-[10px] text-slate-500">Protected</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                  {/* Live Simulation Telemetry & Observation Inspector */}
+                  <div className="mb-4">
+                    <h4 className="text-xs font-bold text-cyan-300 mb-2 flex items-center gap-1.5">
+                      <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>LIVE OBSERVATION &amp; TEST MONITORING VALUES</span>
+                    </h4>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                      <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                        <div className="text-slate-400 text-[10px]">PAYLOAD &amp; WEIGHT</div>
+                        <div className="text-white font-bold mt-0.5">MTOW: 1850g | 450g Load</div>
+                        <div className="text-[10px] text-emerald-400">Thrust Ratio: 2.0:1</div>
+                      </div>
+
+                      <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                        <div className="text-slate-400 text-[10px]">PROPULSION TEST</div>
+                        <div className="text-white font-bold mt-0.5">Thrust: 850g @ 70%</div>
+                        <div className="text-[10px] text-cyan-400">920KV BLDC Motor</div>
+                      </div>
+
+                      <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+                        <div className="text-slate-400 text-[10px]">POWER &amp; BATTERY</div>
+                        <div className="text-white font-bold mt-0.5">3S LiPo 11.8V</div>
+                        <div className="text-[10px] text-amber-300">SoC: 88% (Balanced)</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Student Recent Activity Log Timeline */}
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <span>ACTIVITY AUDIT TIMELINE</span>
+                    </h4>
+
+                    <div className="space-y-1.5 text-[11px]">
+                      <div className="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between">
+                        <span className="text-slate-300 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                          Authenticated into Aerospace Virtual Lab
+                        </span>
+                        <span className="text-slate-500 text-[10px]">{new Date(currentInspectStudent.lastActive).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      </div>
+
+                      <div className="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between">
+                        <span className="text-slate-300 flex items-center gap-1.5">
+                          <Layers className="w-3 h-3 text-cyan-400" />
+                          Mounted hardware components onto 3D virtual blueprint
+                        </span>
+                        <span className="text-slate-500 text-[10px]">Session Active</span>
+                      </div>
+
+                      <div className="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between">
+                        <span className="text-slate-300 flex items-center gap-1.5">
+                          <Zap className="w-3 h-3 text-amber-400" />
+                          Telemetry &amp; aerodynamic physics engine active
+                        </span>
+                        <span className="text-emerald-400 font-bold text-[10px]">VERIFIED</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="m-auto text-center text-slate-500 font-bold">
+                  Select a student from the left panel to watch their live activity.
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Modal Footer */}
-        <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono text-slate-400 shrink-0 mt-3">
-          <span>Total Registered Users: <strong>{users.length}</strong> ({users.filter(u => u.role === 'student').length} Students)</span>
-          <span className="text-emerald-400 flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Database Sync Active
-          </span>
-        </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

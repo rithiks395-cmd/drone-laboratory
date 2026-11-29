@@ -283,6 +283,11 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
 
   // Dedicated syllabus states for Experiments 1 to 10
   const [testPayloadG, setTestPayloadG] = useState<number>(250); // Exp 1: Mission Payload (0 - 800g)
+  const [exp1FrameWeight, setExp1FrameWeight] = useState<number>(280); // Exp 1: Frame Structure
+  const [exp1MotorWeightEach, setExp1MotorWeightEach] = useState<number>(62); // Exp 1: Motor each x4
+  const [exp1BatteryWeight, setExp1BatteryWeight] = useState<number>(380); // Exp 1: LiPo Battery Pack
+  const [exp1CameraGimbalWeight, setExp1CameraGimbalWeight] = useState<number>(140); // Exp 1: Camera & Gimbal
+  const [exp1MotorMaxThrustEach, setExp1MotorMaxThrustEach] = useState<number>(850); // Exp 1: Max Thrust Per Motor
   const [testAirspeedMs, setTestAirspeedMs] = useState<number>(16.5); // Exp 2: Fixed Wing Airspeed (10 - 30 m/s)
   const [testServoStick, setTestServoStick] = useState<number>(0); // Exp 4: Servo Stick (-45° to +45°)
   const [testSubTrim, setTestSubTrim] = useState<number>(0); // Exp 4: Digital Sub-trim (-20 to +20 µs)
@@ -1679,15 +1684,15 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
   };
 
   // Dynamic Test Calculations & Syllabus Parameters
-  // EXP 1: Payload and Weight Estimation
-  const exp1EmptyWeight = 724;
-  const exp1BatteryWeight = 185;
+  // EXP 1: Payload and Weight Estimation (Dynamic Component Breakdown)
+  const exp1TotalMotorWeight = exp1MotorWeightEach * 4;
+  const exp1EmptyWeight = exp1FrameWeight + exp1TotalMotorWeight + exp1CameraGimbalWeight + 50; // 50g misc avionics
   const exp1PayloadWeight = testPayloadG;
   const exp1MTOW = exp1EmptyWeight + exp1BatteryWeight + exp1PayloadWeight;
-  const exp1TotalThrust = 3360; // 4 x 840g
-  const exp1TWR = (exp1TotalThrust / exp1MTOW).toFixed(2);
-  const exp1PayloadFraction = ((exp1PayloadWeight / exp1MTOW) * 100).toFixed(1);
-  const exp1HoverThrottle = ((exp1MTOW / exp1TotalThrust) * 100).toFixed(1);
+  const exp1TotalThrust = exp1MotorMaxThrustEach * 4;
+  const exp1TWR = exp1MTOW > 0 ? (exp1TotalThrust / exp1MTOW).toFixed(2) : '0.00';
+  const exp1PayloadFraction = exp1MTOW > 0 ? ((exp1PayloadWeight / exp1MTOW) * 100).toFixed(1) : '0.0';
+  const exp1HoverThrottle = exp1TotalThrust > 0 ? Math.min(100, (exp1MTOW / exp1TotalThrust) * 100).toFixed(1) : '0.0';
 
   // EXP 2: Fixed Wing Assembly & Aerodynamics
   const exp2Airspeed = testAirspeedMs;
@@ -2091,20 +2096,28 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
             <span>3D SIMULATOR</span>
           </button>
 
-          {isOfflineExamMode ? (
-            /* EX NAME CAN BE THERE ONLY NAME */
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-sm max-w-lg truncate shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-              <span className="truncate">{activeGuide.title}</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900 border border-cyan-500/30 text-slate-300 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-              <span className="text-cyan-400 font-bold truncate max-w-[100px] sm:max-w-[130px]">{folderName} /</span>
-              <span className="text-amber-300 font-bold truncate max-w-[110px] sm:max-w-[150px]">{projectName}</span>
-              <span className="text-cyan-300 font-bold">| EX {selectedExpNo}</span>
-            </div>
-          )}
+          {/* Quick Experiment Switcher Selector so every experiment can be worked on smoothly */}
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-cyan-500/50 text-xs shadow-sm">
+            <span className="text-cyan-400 font-bold hidden sm:inline">EXPERIMENT:</span>
+            <select
+              value={selectedExpNo}
+              onChange={(e) => {
+                const newExp = Number(e.target.value);
+                setSelectedExpNo(newExp);
+                setIsAssemblyVerified(false);
+                setFinalEvaluationResult(null);
+                setInvalidPlacedComponents([]);
+                setShowOutputModal(false);
+              }}
+              className="bg-transparent text-amber-300 font-bold focus:outline-none cursor-pointer text-xs"
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                <option key={num} value={num} className="bg-[#0b1733] text-slate-200">
+                  EX {num}: {experimentGuides[num]?.title || `Experiment ${num}`}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {/* OFFLINE EXAM MODE BADGE (PERMANENTLY OFFLINE AS REQUESTED) */}
           <div
@@ -2952,33 +2965,179 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-300 font-bold flex items-center gap-1.5">
-                        <Sliders className="w-3.5 h-3.5 text-cyan-400" />
-                        MISSION PAYLOAD WEIGHT CONTROL:
+                  {/* COMPONENT MASS BREAKDOWN (INTERACTIVE PARAMETER RECALCULATION SLIDERS) */}
+                  <div className="p-4 bg-[#0a1128] border border-cyan-500/30 rounded-xl space-y-3 font-mono text-xs shadow-inner">
+                    <div className="flex items-center justify-between pb-2 border-b border-cyan-500/20">
+                      <span className="font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
+                        <Sliders className="w-4 h-4 text-cyan-400" />
+                        COMPONENT MASS BREAKDOWN
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-cyan-400/90 font-bold px-2.5 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40">
+                        INSTANT RECALC
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* Frame Structure */}
+                      <div className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+                        <div className="flex items-center justify-between text-slate-300 mb-1">
+                          <span className="font-semibold text-slate-200">Quadcopter Frame Structure</span>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="80"
+                              max="1500"
+                              value={exp1FrameWeight}
+                              onChange={(e) => setExp1FrameWeight(Math.max(0, Number(e.target.value)))}
+                              className="w-16 px-1.5 py-0.5 rounded bg-slate-950 border border-cyan-500/40 text-cyan-300 font-mono text-xs text-right focus:outline-none focus:border-cyan-400"
+                            />
+                            <span className="font-mono text-cyan-400 text-xs">g</span>
+                          </div>
+                        </div>
                         <input
-                          type="number"
-                          min={0}
-                          max={1500}
-                          value={testPayloadG}
-                          onChange={(e) => setTestPayloadG(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                          className="w-20 px-2 py-0.5 rounded bg-slate-900 border border-cyan-500/50 text-cyan-300 font-mono text-xs font-bold text-right focus:outline-none focus:border-cyan-400"
+                          type="range"
+                          min="80"
+                          max="800"
+                          step="5"
+                          value={exp1FrameWeight}
+                          onChange={(e) => setExp1FrameWeight(Number(e.target.value))}
+                          className="w-full accent-cyan-400 cursor-pointer"
                         />
-                        <span className="text-cyan-300 font-black">g</span>
+                      </div>
+
+                      {/* Motor Weight Each */}
+                      <div className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+                        <div className="flex items-center justify-between text-slate-300 mb-1">
+                          <span className="font-semibold text-slate-200">Brushless Motor (Each x4)</span>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="10"
+                              max="300"
+                              value={exp1MotorWeightEach}
+                              onChange={(e) => setExp1MotorWeightEach(Math.max(0, Number(e.target.value)))}
+                              className="w-16 px-1.5 py-0.5 rounded bg-slate-950 border border-cyan-500/40 text-cyan-300 font-mono text-xs text-right focus:outline-none focus:border-cyan-400"
+                            />
+                            <span className="font-mono text-cyan-400 text-xs">g (x4={exp1TotalMotorWeight}g)</span>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min="20"
+                          max="180"
+                          value={exp1MotorWeightEach}
+                          onChange={(e) => setExp1MotorWeightEach(Number(e.target.value))}
+                          className="w-full accent-cyan-400 cursor-pointer"
+                        />
+                      </div>
+
+                      {/* LiPo Battery Pack */}
+                      <div className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+                        <div className="flex items-center justify-between text-slate-300 mb-1">
+                          <span className="font-semibold text-slate-200">LiPo Battery Pack</span>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="50"
+                              max="2000"
+                              value={exp1BatteryWeight}
+                              onChange={(e) => setExp1BatteryWeight(Math.max(0, Number(e.target.value)))}
+                              className="w-16 px-1.5 py-0.5 rounded bg-slate-950 border border-cyan-500/40 text-cyan-300 font-mono text-xs text-right focus:outline-none focus:border-cyan-400"
+                            />
+                            <span className="font-mono text-cyan-400 text-xs">g</span>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min="100"
+                          max="1200"
+                          step="10"
+                          value={exp1BatteryWeight}
+                          onChange={(e) => setExp1BatteryWeight(Number(e.target.value))}
+                          className="w-full accent-cyan-400 cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Useful Mission Payload */}
+                      <div className="bg-slate-900/80 p-2.5 rounded-lg border border-rose-500/30">
+                        <div className="flex items-center justify-between text-slate-300 mb-1">
+                          <span className="font-semibold text-rose-300">Useful Mission Payload</span>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="0"
+                              max="2500"
+                              value={testPayloadG}
+                              onChange={(e) => setTestPayloadG(Math.max(0, Number(e.target.value)))}
+                              className="w-16 px-1.5 py-0.5 rounded bg-slate-950 border border-rose-500/50 text-rose-300 font-mono text-xs text-right focus:outline-none focus:border-rose-400"
+                            />
+                            <span className="font-mono text-rose-400 text-xs font-bold">g</span>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="1500"
+                          step="10"
+                          value={testPayloadG}
+                          onChange={(e) => setTestPayloadG(Number(e.target.value))}
+                          className="w-full accent-rose-400 cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Camera & Gimbal */}
+                      <div className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+                        <div className="flex items-center justify-between text-slate-300 mb-1">
+                          <span className="font-semibold text-slate-200">Camera &amp; Gimbal</span>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="0"
+                              max="800"
+                              value={exp1CameraGimbalWeight}
+                              onChange={(e) => setExp1CameraGimbalWeight(Math.max(0, Number(e.target.value)))}
+                              className="w-16 px-1.5 py-0.5 rounded bg-slate-950 border border-cyan-500/40 text-cyan-300 font-mono text-xs text-right focus:outline-none focus:border-cyan-400"
+                            />
+                            <span className="font-mono text-cyan-400 text-xs">g</span>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="500"
+                          value={exp1CameraGimbalWeight}
+                          onChange={(e) => setExp1CameraGimbalWeight(Number(e.target.value))}
+                          className="w-full accent-cyan-400 cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Max Thrust Per Motor */}
+                      <div className="bg-slate-900/80 p-2.5 rounded-lg border border-emerald-500/30">
+                        <div className="flex items-center justify-between text-slate-300 mb-1">
+                          <span className="font-semibold text-emerald-300">Max Thrust Per Motor</span>
+                          <div className="flex items-center gap-1">
+                            <input
+                              type="number"
+                              min="200"
+                              max="4000"
+                              value={exp1MotorMaxThrustEach}
+                              onChange={(e) => setExp1MotorMaxThrustEach(Math.max(0, Number(e.target.value)))}
+                              className="w-16 px-1.5 py-0.5 rounded bg-slate-950 border border-emerald-500/40 text-emerald-300 font-mono text-xs text-right focus:outline-none focus:border-emerald-400"
+                            />
+                            <span className="font-mono text-emerald-400 text-xs font-bold">g</span>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min="400"
+                          max="2500"
+                          step="25"
+                          value={exp1MotorMaxThrustEach}
+                          onChange={(e) => setExp1MotorMaxThrustEach(Number(e.target.value))}
+                          className="w-full accent-emerald-400 cursor-pointer"
+                        />
                       </div>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={800}
-                      step={10}
-                      value={testPayloadG}
-                      onChange={(e) => setTestPayloadG(parseInt(e.target.value, 10))}
-                      className="w-full accent-cyan-400 cursor-pointer"
-                    />
                   </div>
 
                   <div className="rounded-xl border border-slate-800 bg-slate-950/60 overflow-hidden">
@@ -3001,34 +3160,34 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
                           <tr>
                             <td className="py-1.5 px-2 text-cyan-300">Airframe Structure</td>
                             <td className="py-1.5 px-2">F450 Glass-Fiber PCB Center Plates + 4x PA66 Arms</td>
-                            <td className="py-1.5 px-2 text-right">390 g</td>
-                            <td className="py-1.5 px-2 text-right">{((390 / exp1MTOW) * 100).toFixed(1)}%</td>
+                            <td className="py-1.5 px-2 text-right">{exp1FrameWeight} g</td>
+                            <td className="py-1.5 px-2 text-right">{((exp1FrameWeight / exp1MTOW) * 100).toFixed(1)}%</td>
                             <td className="py-1.5 px-2 text-center text-emerald-400">Structural Safety Factor 2.5</td>
                           </tr>
                           <tr>
                             <td className="py-1.5 px-2 text-cyan-300">Propulsion Train</td>
                             <td className="py-1.5 px-2">4x A2212 920KV BLDC + 4x 30A ESCs + 4x 1045 Props</td>
-                            <td className="py-1.5 px-2 text-right">352 g</td>
-                            <td className="py-1.5 px-2 text-right">{((352 / exp1MTOW) * 100).toFixed(1)}%</td>
-                            <td className="py-1.5 px-2 text-center text-emerald-400">Total Thrust: 3360 g</td>
+                            <td className="py-1.5 px-2 text-right">{exp1TotalMotorWeight + 100} g</td>
+                            <td className="py-1.5 px-2 text-right">{(((exp1TotalMotorWeight + 100) / exp1MTOW) * 100).toFixed(1)}%</td>
+                            <td className="py-1.5 px-2 text-center text-emerald-400">Total Thrust: {exp1TotalThrust} g</td>
                           </tr>
                           <tr>
-                            <td className="py-1.5 px-2 text-cyan-300">Flight Avionics</td>
-                            <td className="py-1.5 px-2">KK2.1.5 Flight Controller + FS-iA6B Rx + Power Wiring</td>
-                            <td className="py-1.5 px-2 text-right">82 g</td>
-                            <td className="py-1.5 px-2 text-right">{((82 / exp1MTOW) * 100).toFixed(1)}%</td>
+                            <td className="py-1.5 px-2 text-cyan-300">Flight Avionics &amp; Gimbal</td>
+                            <td className="py-1.5 px-2">KK2.1.5 Flight Controller + Camera &amp; Gimbal + Rx</td>
+                            <td className="py-1.5 px-2 text-right">{exp1CameraGimbalWeight + 50} g</td>
+                            <td className="py-1.5 px-2 text-right">{(((exp1CameraGimbalWeight + 50) / exp1MTOW) * 100).toFixed(1)}%</td>
                             <td className="py-1.5 px-2 text-center text-emerald-400">Low Mass Avionics Bus</td>
                           </tr>
                           <tr>
                             <td className="py-1.5 px-2 text-cyan-300">Energy Storage</td>
-                            <td className="py-1.5 px-2">3S 3300mAh LiPo Battery Pack (11.1V Nominal)</td>
-                            <td className="py-1.5 px-2 text-right">185 g</td>
-                            <td className="py-1.5 px-2 text-right">{((185 / exp1MTOW) * 100).toFixed(1)}%</td>
-                            <td className="py-1.5 px-2 text-center text-emerald-400">14.8 Min Hover Time</td>
+                            <td className="py-1.5 px-2">3S LiPo Battery Pack (11.1V Nominal)</td>
+                            <td className="py-1.5 px-2 text-right">{exp1BatteryWeight} g</td>
+                            <td className="py-1.5 px-2 text-right">{((exp1BatteryWeight / exp1MTOW) * 100).toFixed(1)}%</td>
+                            <td className="py-1.5 px-2 text-center text-emerald-400">High Discharge LiPo</td>
                           </tr>
                           <tr className="bg-cyan-950/20 font-bold">
-                            <td className="py-1.5 px-2 text-amber-300">Mission Payload</td>
-                            <td className="py-1.5 px-2">Sensors / 2-Axis Gimbal &amp; HD Camera Pod</td>
+                            <td className="py-1.5 px-2 text-amber-300">Useful Mission Payload</td>
+                            <td className="py-1.5 px-2">Sensors / Mission Equipment Pod</td>
                             <td className="py-1.5 px-2 text-right text-amber-300">{testPayloadG} g</td>
                             <td className="py-1.5 px-2 text-right text-amber-300">{exp1PayloadFraction}%</td>
                             <td className="py-1.5 px-2 text-center text-emerald-400">✓ Within Airframe Envelope</td>

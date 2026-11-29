@@ -165,12 +165,34 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
           </div>
         </div>
 
-        {/* ACTION BUTTONS: ENTER LAB, SIGN UP, LOGIN & ADMIN PORTAL */}
+        {/* CURRENT USER STATUS BADGE IF LOGGED IN */}
+        {currentUser && (
+          <div className="mb-4 px-4 py-2 rounded-2xl bg-slate-900/90 border border-cyan-500/40 text-xs font-mono flex items-center gap-3 shadow-lg backdrop-blur-md">
+            <div className="flex items-center gap-2">
+              <span className={`w-2.5 h-2.5 rounded-full ${currentUser.role === 'admin' ? 'bg-amber-400' : 'bg-emerald-400'} animate-pulse`}></span>
+              <span className="text-slate-300">Logged in:</span>
+              <strong className={currentUser.role === 'admin' ? 'text-amber-300' : 'text-cyan-300'}>
+                {currentUser.name}
+              </strong>
+              <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">
+                {currentUser.role}
+              </span>
+            </div>
+            <button
+              onClick={logout}
+              className="text-[11px] text-rose-400 hover:text-rose-300 font-bold border-l border-slate-700 pl-3 cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        )}
+
+        {/* ACTION BUTTONS: ENTER LAB, SIGN UP, STUDENT LOGIN & ADMIN PORTAL */}
         <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3.5 w-full max-w-3xl">
           {/* THE MAIN GLOWING "ENTER LAB" BUTTON */}
           <button
             onClick={onEnterLab}
-            className="group relative flex items-center justify-center gap-3.5 px-8 sm:px-12 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-400 hover:from-cyan-300 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-lg tracking-wider shadow-[0_0_40px_rgba(6,182,212,0.8)] hover:shadow-[0_0_60px_rgba(245,158,11,1)] transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white/70 w-full sm:w-auto"
+            className="group relative flex items-center justify-center gap-3.5 px-8 sm:px-10 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-400 hover:from-cyan-300 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-base tracking-wider shadow-[0_0_40px_rgba(6,182,212,0.8)] hover:shadow-[0_0_60px_rgba(245,158,11,1)] transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 border-white/70 w-full sm:w-auto"
           >
             <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-cyan-500 to-amber-500 opacity-60 blur-lg group-hover:opacity-100 transition duration-300 pointer-events-none"></div>
             <Rocket className="relative z-10 w-5 h-5 text-slate-950 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-transform" />
@@ -180,45 +202,41 @@ export const LandingIntroScreen: React.FC<LandingIntroScreenProps> = ({
             <ArrowRight className="relative z-10 w-5 h-5 text-slate-950 group-hover:translate-x-1.5 transition-transform" />
           </button>
 
-          {!currentUser && (
-            <>
-              {/* CREATE ACCOUNT / SIGN UP BUTTON */}
-              <button
-                onClick={onOpenSignup}
-                className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border-2 border-cyan-400/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
-              >
-                <UserPlus className="w-4 h-4 text-cyan-300" />
-                <span>CREATE ACCOUNT / SIGN UP</span>
-              </button>
+          {/* CREATE ACCOUNT / SIGN UP BUTTON */}
+          <button
+            onClick={onOpenSignup}
+            className="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border-2 border-cyan-400/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+            title="Create New Individual Student Account"
+          >
+            <UserPlus className="w-4 h-4 text-cyan-300" />
+            <span>CREATE ACCOUNT</span>
+          </button>
 
-              {/* STUDENT LOGIN BUTTON */}
-              <button
-                onClick={onOpenLogin}
-                className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-2 border-slate-700 hover:border-cyan-400 font-bold font-mono text-xs sm:text-sm shadow-md transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
-              >
-                <LogIn className="w-4 h-4 text-cyan-400" />
-                <span>STUDENT LOGIN</span>
-              </button>
-            </>
-          )}
+          {/* STUDENT LOGIN BUTTON (Directly beside Admin Portal) */}
+          <button
+            onClick={onOpenLogin}
+            className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-2 border-cyan-500/60 hover:border-cyan-300 font-bold font-mono text-xs sm:text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+            title="Sign in with your Student Username / Email & Password"
+          >
+            <LogIn className="w-4 h-4 text-cyan-400" />
+            <span>STUDENT LOGIN</span>
+          </button>
 
-          {/* ADMIN LOGIN BUTTON (Clean 'Admin Portal' Alone) */}
+          {/* ADMIN PORTAL BUTTON (Strictly Login Alone: Only RITHIK & LAKSHMI NARASIMMAN) */}
           <button
             onClick={onOpenAdminLogin}
-            className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-amber-300 border-2 border-amber-500/50 hover:border-amber-400 font-bold font-mono text-xs sm:text-sm shadow-md transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
-            title="Institutional Master Administrator Portal"
+            className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-2 border-amber-500/60 hover:border-amber-400 font-bold font-mono text-xs sm:text-sm shadow-[0_0_25px_rgba(245,158,11,0.35)] transition-all cursor-pointer active:scale-95 w-full sm:w-auto"
+            title="Master Administrator Portal (Only RITHIK & LAKSHMI NARASIMMAN)"
           >
             <ShieldCheck className="w-4 h-4 text-amber-400" />
             <span>ADMIN PORTAL</span>
           </button>
         </div>
 
-        {/* Bottom Helper Note for New Users */}
-        {!currentUser && (
-          <p className="mt-4 text-[11px] font-mono text-slate-400">
-            Click <span className="text-cyan-300 font-semibold">ENTER LAB</span> to sign in or create your individualized student account.
-          </p>
-        )}
+        {/* Bottom Helper Note for Users */}
+        <p className="mt-4 text-[11px] font-mono text-slate-400 text-center">
+          Institutional Security: Students sign in via <span className="text-cyan-300 font-bold">STUDENT LOGIN</span>. Admin portal access is exclusively reserved for <span className="text-amber-300 font-bold">RITHIK</span> &amp; <span className="text-amber-300 font-bold">LAKSHMI NARASIMMAN</span>.
+        </p>
       </div>
     </div>
   );

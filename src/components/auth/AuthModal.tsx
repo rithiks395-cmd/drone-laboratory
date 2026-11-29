@@ -155,12 +155,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  const isAdminMode = initialTab === 'admin' || tab === 'admin';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xl p-4 animate-in fade-in duration-200">
-      <div className="relative max-w-md w-full rounded-2xl bg-gradient-to-br from-[#0c142c] via-[#080e22] to-[#040816] border-2 border-cyan-400 p-6 sm:p-7 shadow-[0_0_60px_rgba(6,182,212,0.6)] text-slate-100 overflow-hidden">
+      <div className={`relative max-w-md w-full rounded-2xl bg-gradient-to-br from-[#0c142c] via-[#080e22] to-[#040816] border-2 ${
+        isAdminMode 
+          ? 'border-amber-400 shadow-[0_0_60px_rgba(245,158,11,0.6)]' 
+          : 'border-cyan-400 shadow-[0_0_60px_rgba(6,182,212,0.6)]'
+      } p-6 sm:p-7 text-slate-100 overflow-hidden`}>
         
         {/* Holographic animated scanline */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-500/10 via-transparent to-transparent pointer-events-none"></div>
+        <div className={`absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] ${
+          isAdminMode ? 'from-amber-500/10' : 'from-cyan-500/10'
+        } via-transparent to-transparent pointer-events-none`}></div>
 
         {/* Close Button */}
         <button
@@ -172,64 +180,55 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Modal Header */}
         <div className="text-center mb-5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-mono font-bold border border-cyan-400/40 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>AEROSPACE AUTHENTICATION PORTAL</span>
+          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${
+            isAdminMode 
+              ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' 
+              : 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
+          } text-xs font-mono font-bold border mb-2`}>
+            {isAdminMode ? <ShieldCheck className="w-3.5 h-3.5 text-amber-400" /> : <Sparkles className="w-3.5 h-3.5 text-amber-300" />}
+            <span>{isAdminMode ? 'INSTITUTIONAL ADMINISTRATOR PORTAL' : 'STUDENT AUTHENTICATION PORTAL'}</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-white tracking-wide">
-            {tab === 'login' && 'Student Account Login'}
-            {tab === 'register' && 'Create Free Account'}
-            {tab === 'admin' && 'Official Admin Access'}
+            {tab === 'admin' ? 'Admin Portal Sign In' : (tab === 'login' ? 'Student Account Login' : 'Create Student Account')}
           </h2>
           <p className="text-xs text-slate-400 font-mono mt-1">
             {tab === 'admin'
-              ? 'Institutional Administrator Credential Verification'
-              : 'Secure individuality: your experiments and records saved to your account'}
+              ? 'Director Level Clearance: RITHIK & LAKSHMI NARASIMMAN alone'
+              : 'Access your individualized flight experiments and saved project folders'}
           </p>
         </div>
 
-        {/* Tab Selection */}
-        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-900/90 rounded-xl border border-slate-800 text-xs font-mono mb-5">
-          <button
-            onClick={() => {
-              setTab('login');
-              setErrorMessage(null);
-            }}
-            className={`py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-              tab === 'login'
-                ? 'bg-cyan-500 text-slate-950 shadow-glow-cyan'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            onClick={() => {
-              setTab('register');
-              setErrorMessage(null);
-            }}
-            className={`py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-              tab === 'register'
-                ? 'bg-cyan-500 text-slate-950 shadow-glow-cyan'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Sign Up
-          </button>
-          <button
-            onClick={() => {
-              setTab('admin');
-              setErrorMessage(null);
-            }}
-            className={`py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-              tab === 'admin'
-                ? 'bg-amber-400 text-slate-950 shadow-[0_0_15px_rgba(245,158,11,0.5)]'
-                : 'text-amber-400/80 hover:text-amber-300'
-            }`}
-          >
-            Admin 👑
-          </button>
-        </div>
+        {/* Tab Selection: STRICTLY HIDDEN IN ADMIN MODE (Only login alone, no sign up!) */}
+        {!isAdminMode && (
+          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-900/90 rounded-xl border border-slate-800 text-xs font-mono mb-5">
+            <button
+              onClick={() => {
+                setTab('login');
+                setErrorMessage(null);
+              }}
+              className={`py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+                tab === 'login'
+                  ? 'bg-cyan-500 text-slate-950 shadow-glow-cyan'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Student Sign In
+            </button>
+            <button
+              onClick={() => {
+                setTab('register');
+                setErrorMessage(null);
+              }}
+              className={`py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+                tab === 'register'
+                  ? 'bg-cyan-500 text-slate-950 shadow-glow-cyan'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+        )}
 
         {/* Error / Success Messages */}
         {errorMessage && (
@@ -362,11 +361,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </form>
         )}
 
-        {/* TAB 3: ADMIN ACCESS (ADMIN LOGS IN THEMSELVES DIRECTLY) */}
+        {/* TAB 3: ADMIN ACCESS (STRICTLY LOGIN ALONE: ONLY RITHIK & LAKSHMI NARASIMMAN) */}
         {tab === 'admin' && (
           <form onSubmit={handleAdminLoginSubmit} autoComplete="off" className="space-y-4 text-xs font-mono">
+            {/* Dedicated Clearance Badge */}
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200/90 text-[11px] leading-relaxed">
+              <div className="font-bold text-amber-300 mb-1 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <span>DIRECTOR CLEARANCE REQUIRED</span>
+              </div>
+              Only authorized administrators (<strong>RITHIK</strong> or <strong>LAKSHMI NARASIMMAN</strong>) are permitted to sign in. Admin accounts cannot be self-registered.
+            </div>
+
             <div>
-              <label className="block text-slate-300 mb-1 font-bold">Administrator Username:</label>
+              <label className="block text-slate-300 mb-1 font-bold">
+                Administrator Username (RITHIK or LAKSHMI NARASIMMAN):
+              </label>
               <div className="relative">
                 <User className="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -375,16 +385,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  placeholder="Enter administrator username"
+                  placeholder="Enter RITHIK or LAKSHMI NARASIMMAN"
                   value={adminUser}
                   onChange={(e) => setAdminUser(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-amber-500/40 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-amber-500/40 text-amber-300 font-bold placeholder-slate-500 focus:outline-none focus:border-amber-400"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-300 mb-1 font-bold">Master Password:</label>
+              <label className="block text-slate-300 mb-1 font-bold">Admin Password:</label>
               <div className="relative">
                 <KeyRound className="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -406,7 +416,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black tracking-wider shadow-[0_0_20px_rgba(245,158,11,0.6)] transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4 text-slate-950" />
-              <span>LOGIN AS ADMINISTRATOR</span>
+              <span>SIGN IN TO ADMIN PORTAL</span>
             </button>
           </form>
         )}

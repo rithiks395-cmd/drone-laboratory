@@ -36,6 +36,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setTab(initialTab);
       setErrorMessage(null);
       setSuccessMessage(null);
+      setLoginEmail('');
+      setLoginPassword('');
+      setRegName('');
+      setRegEmail('');
+      setRegPassword('');
+      setAdminUser('');
+      setAdminPassword('');
     }
   }, [isOpen, initialTab]);
 
@@ -61,7 +68,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleStudentLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    const res = loginStudent(loginEmail, loginPassword);
+
+    const cleanInput = loginEmail.trim();
+    if (!cleanInput) {
+      setErrorMessage('Please enter your valid Email ID or Username.');
+      return;
+    }
+    if (!loginPassword || loginPassword.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
+
+    const res = loginStudent(cleanInput, loginPassword);
     if (res.success) {
       setSuccessMessage('Login successful! Entering lab workspace...');
       setTimeout(() => {
@@ -77,18 +95,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleRegisterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    if (!regName.trim() || !regEmail.trim() || !regPassword.trim()) {
-      setErrorMessage('Please fill in all required fields (Username, Email ID, Password).');
+
+    const cleanName = regName.trim();
+    const cleanEmail = regEmail.trim().toLowerCase();
+    const cleanPassword = regPassword.trim();
+
+    if (!cleanName || cleanName.length < 3) {
+      setErrorMessage('Username must be at least 3 characters long.');
       return;
     }
-    const res = registerStudent(regName, regEmail, regPassword);
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setErrorMessage('Please enter a valid email address (e.g. user@example.com).');
+      return;
+    }
+
+    if (!cleanPassword || cleanPassword.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
+
+    const res = registerStudent(cleanName, cleanEmail, cleanPassword);
     if (res.success) {
-      setSuccessMessage('Account created successfully! Please sign in with your email ID and password.');
-      setLoginEmail(regEmail);
+      setSuccessMessage('Account created successfully! Credentials saved in Admin Portal. Please sign in now:');
+      setLoginEmail(cleanEmail);
       setLoginPassword('');
-      // Do not enter automatically - redirect to login tab so user logs in with created credentials!
       setTimeout(() => {
-        setSuccessMessage('Please enter your password to sign in:');
         setTab('login');
       }, 1000);
     } else {
@@ -99,6 +132,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleAdminLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+
+    if (!adminUser.trim()) {
+      setErrorMessage('Please enter the administrator username.');
+      return;
+    }
+    if (!adminPassword || adminPassword.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
+
     const res = loginAdmin(adminUser, adminPassword);
     if (res.success) {
       setSuccessMessage(`Welcome Administrator ${adminUser}! Access granted.`);
@@ -205,7 +248,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* TAB 1: STUDENT LOGIN */}
         {tab === 'login' && (
-          <form onSubmit={handleStudentLoginSubmit} className="space-y-3.5 text-xs font-mono">
+          <form onSubmit={handleStudentLoginSubmit} autoComplete="off" className="space-y-3.5 text-xs font-mono">
             <div>
               <label className="block text-slate-300 mb-1 font-bold">Email ID or Username / Roll No:</label>
               <div className="relative">
@@ -213,6 +256,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="text"
                   required
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="e.g. vasanth@psg.edu or PSG-AERO-042"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
@@ -228,7 +274,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="password"
                   required
-                  placeholder="Enter your password"
+                  autoComplete="new-password"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Enter your password (min 6 chars)"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
@@ -248,7 +297,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* TAB 2: REGISTER (CREATE ACCOUNT - ONLY USERNAME, EMAIL, PASSWORD) */}
         {tab === 'register' && (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs font-mono">
+          <form onSubmit={handleRegisterSubmit} autoComplete="off" className="space-y-3.5 text-xs font-mono">
             <div>
               <label className="block text-slate-300 mb-1 font-bold">Username *:</label>
               <div className="relative">
@@ -256,7 +305,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Enter your chosen username"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Enter chosen username (min 3 chars)"
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
@@ -271,6 +323,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="email"
                   required
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="e.g. name@example.com"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
@@ -280,13 +335,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-300 mb-1 font-bold">Password *:</label>
+              <label className="block text-slate-300 mb-1 font-bold">Password * (Min 6 Characters):</label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="password"
                   required
-                  placeholder="Enter a secure password"
+                  autoComplete="new-password"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Create a password (min 6 characters)"
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
@@ -306,7 +364,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* TAB 3: ADMIN ACCESS (ADMIN LOGS IN THEMSELVES DIRECTLY) */}
         {tab === 'admin' && (
-          <form onSubmit={handleAdminLoginSubmit} className="space-y-4 text-xs font-mono">
+          <form onSubmit={handleAdminLoginSubmit} autoComplete="off" className="space-y-4 text-xs font-mono">
             <div>
               <label className="block text-slate-300 mb-1 font-bold">Administrator Username:</label>
               <div className="relative">
@@ -314,7 +372,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Enter your administrator username"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Enter administrator username"
                   value={adminUser}
                   onChange={(e) => setAdminUser(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/90 border border-amber-500/40 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
@@ -329,6 +390,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <input
                   type="password"
                   required
+                  autoComplete="new-password"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="Enter administrator password"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}

@@ -1198,8 +1198,9 @@ export const HardwareWorkbenchView: React.FC = () => {
 
   // Filter components by search and category
   const filteredComponents = useMemo(() => {
+    // When search is empty, do NOT list default components as requested!
     if (!searchQuery || searchQuery.trim() === '') {
-      return isOfflineExamMode ? [] : components.filter((item) => activeCategory === 'All' || item.category === activeCategory);
+      return [];
     }
 
     const q = searchQuery.trim().toLowerCase();
@@ -1240,21 +1241,12 @@ export const HardwareWorkbenchView: React.FC = () => {
 
     return components.filter((item) => {
       const itemAliases = aliases[item.id] || [];
-      const isExactName = item.name.toLowerCase() === q;
-      const isExactModel = item.model.toLowerCase() === q;
-      const isAliasMatch = itemAliases.some((alias) => alias === q);
-
-      // In offline exam mode: student must type the full name so ONLY the searched component appears
-      if (isOfflineExamMode) {
-        return isExactName || isExactModel || isAliasMatch;
-      }
-
-      // In online mode
-      const matchCat = activeCategory === 'All' || item.category === activeCategory;
-      const matchSearch = isExactName || isExactModel || isAliasMatch || item.name.toLowerCase().includes(q);
-      return matchCat && matchSearch;
+      const matchName = item.name.toLowerCase().includes(q);
+      const matchModel = item.model.toLowerCase().includes(q);
+      const matchAlias = itemAliases.some((alias) => alias.includes(q));
+      return matchName || matchModel || matchAlias;
     });
-  }, [components, activeCategory, searchQuery, isOfflineExamMode]);
+  }, [components, searchQuery]);
 
   // Total installed weight
   const totalInstalledWeight = useMemo(() => {
@@ -1396,6 +1388,38 @@ export const HardwareWorkbenchView: React.FC = () => {
       setIsAssemblyVerified(true);
       setShowFinalEvaluationModal(true);
     }
+  };
+
+  // Run & Execute Simulation after Full Assembly Verification
+  const handleRunAndExecuteWithVerification = () => {
+    const missingSteps = activeExpSteps.filter((s) => !currentCompletedSteps.includes(s.stepNo));
+    const errors: string[] = [];
+
+    if (missingSteps.length > 0) {
+      missingSteps.forEach((s) => {
+        errors.push(`Missing Component: "${s.targetComponentName}" is required but not yet assembled.`);
+      });
+    }
+
+    if (invalidPlacedComponents.length > 0) {
+      const uniqueInvalid = Array.from(new Set(invalidPlacedComponents));
+      uniqueInvalid.forEach((name) => {
+        errors.push(`Incompatible Component: "${name}" does not belong to this experiment configuration.`);
+      });
+    }
+
+    if (errors.length > 0) {
+      setFinalEvaluationResult({ errors, passed: false });
+      setIsAssemblyVerified(false);
+      setShowFinalEvaluationModal(true);
+      return;
+    }
+
+    // Assembly 100% complete with 0 errors! Open execution results directly!
+    setIsAssemblyVerified(true);
+    setFinalEvaluationResult(null);
+    setShowFinalEvaluationModal(false);
+    handleRunAndExecute();
   };
 
   // Undo Last Placed Component
@@ -1994,6 +2018,18 @@ export const HardwareWorkbenchView: React.FC = () => {
         {/* Left: Project Folder & New/Switch Project */}
         <div className="flex items-center gap-2">
           <button
+            onClick={() => {
+              setHasActiveProject(false);
+              setActiveView('dashboard');
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition-all cursor-pointer shrink-0"
+            title="Return to Main Experiments Dashboard"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Dashboard</span>
+          </button>
+
+          <button
             onClick={() => setHasActiveProject(false)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/60 font-bold transition-all cursor-pointer shrink-0"
             title="Return to Welcome Screen & Project Folders"
@@ -2540,8 +2576,20 @@ export const HardwareWorkbenchView: React.FC = () => {
                   <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5 custom-scrollbar">
                     {filteredComponents.length === 0 ? (
                       <div className="flex flex-col items-center justify-center p-8 text-center text-slate-400 text-xs font-mono">
-                        <span>No matching component found for "{searchQuery}".</span>
-                        <span className="text-[10px] text-slate-500 mt-1">Check spelling or search another component name.</span>
+                        {!searchQuery || searchQuery.trim() === '' ? (
+                          <>
+                            <Search className="w-6 h-6 text-cyan-400/60 mb-2 animate-pulse" />
+                            <span className="font-bold text-slate-300">Search Component to Assemble</span>
+                            <span className="text-[10px] text-slate-500 mt-1 max-w-xs">
+                              Type any component name (e.g. "motor", "frame", "esc", "battery", "propeller") to view suggestions.
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span>No matching component found for "{searchQuery}".</span>
+                            <span className="text-[10px] text-slate-500 mt-1">Check spelling or search another component name.</span>
+                          </>
+                        )}
                       </div>
                     ) : (
                       filteredComponents.map((item) => (
@@ -2602,39 +2650,16 @@ export const HardwareWorkbenchView: React.FC = () => {
                     <span className="text-cyan-300 font-bold">{totalInstalledWeight}g</span>
                   </div>
 
-                  {/* IN OFFLINE EXAM MODE: SHOW FINAL ERROR DETECTION & VERIFICATION CONTROLS */}
-                  {isOfflineExamMode && (
-                    <div className="pt-2 border-t border-slate-800/80 space-y-2">
-                      <div className="flex items-center justify-between text-[10px] font-mono">
-                        <span className="text-slate-400">EXAM VERIFICATION:</span>
-                        <span className={isAssemblyVerified ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
-                          {isAssemblyVerified ? '✓ VERIFIED (0 ERRORS)' : 'UNCHECKED'}
-                        </span>
-                      </div>
-
-                      {/* BUTTON 1: CHECK ASSEMBLY & DETECT ERRORS */}
-                      {!isAssemblyVerified && (
-                        <button
-                          onClick={handleCheckAssemblyErrors}
-                          className="w-full py-2.5 rounded-xl font-black text-xs tracking-wider flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-cyan-500 hover:from-amber-400 hover:to-cyan-400 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.4)] active:scale-95 transition-all cursor-pointer"
-                        >
-                          <ShieldAlert className="w-4 h-4 text-slate-950" />
-                          <span>CHECK ASSEMBLY & DETECT ERRORS</span>
-                        </button>
-                      )}
-
-                      {/* BUTTON 2: RUN & EXECUTE EXPERIMENT (ENABLED ONLY ONCE VERIFIED) */}
-                      {isAssemblyVerified && (
-                        <button
-                          onClick={handleRunAndExecute}
-                          className="w-full py-2.5 rounded-xl font-black text-xs tracking-wider flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-cyan-400 hover:from-emerald-400 hover:to-cyan-300 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.6)] active:scale-95 transition-all cursor-pointer animate-pulse"
-                        >
-                          <Play className="w-4 h-4 fill-current text-slate-950" />
-                          <span>RUN & EXECUTE EXPERIMENT</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  {/* RUN & EXECUTE BUTTON: ASSEMBLE FULLY FIRST THEN CLICK TO RUN */}
+                  <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                    <button
+                      onClick={handleRunAndExecuteWithVerification}
+                      className="w-full py-2.5 rounded-xl font-black text-xs tracking-wider flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-cyan-400 hover:from-emerald-400 hover:to-cyan-300 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.5)] active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Play className="w-4 h-4 fill-current text-slate-950" />
+                      <span>RUN &amp; EXECUTE SIMULATION</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -2682,13 +2707,8 @@ export const HardwareWorkbenchView: React.FC = () => {
                   </div>
 
                   <button
-                    onClick={handleRunAndExecute}
-                    disabled={!isExpFullyAssembled}
-                    className={`w-full py-2.5 rounded-xl font-black text-xs tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                      isExpFullyAssembled
-                        ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.5)] active:scale-95'
-                        : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60'
-                    }`}
+                    onClick={handleRunAndExecuteWithVerification}
+                    className="w-full py-2.5 rounded-xl font-black text-xs tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.5)] active:scale-95"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span>RUN & EXECUTE EXPERIMENT</span>

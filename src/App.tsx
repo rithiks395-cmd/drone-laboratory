@@ -31,12 +31,7 @@ import { LabRecordsView } from './components/experiments/LabRecordsView';
 import { HardwareWorkbenchView } from './components/workbench/HardwareWorkbenchView';
 
 const MainSimulationRouter: React.FC = () => {
-  const { activeView, isOfflineExamMode } = useLab();
-
-  // In offline mode: ONLY the workspace operates as requested!
-  if (isOfflineExamMode) {
-    return <HardwareWorkbenchView />;
-  }
+  const { activeView } = useLab();
 
   switch (activeView) {
     case 'dashboard':
@@ -104,6 +99,13 @@ const LabApp: React.FC = () => {
       setControllerRoomCode(params.get('room') || DEFAULT_ROOM_CODE);
     }
   }, []);
+
+  // Strict gated access: User cannot use the platform without active login / signup
+  useEffect(() => {
+    if (!currentUser) {
+      setHasEnteredLab(false);
+    }
+  }, [currentUser]);
 
   // If phone opened the controller link, render full-screen handheld remote controller!
   if (isMobileControllerMode) {

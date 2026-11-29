@@ -164,6 +164,7 @@ export const AdminPortalModal: React.FC = () => {
               <tr>
                 <th className="p-3">User / Student</th>
                 <th className="p-3">Roll No & Dept</th>
+                <th className="p-3">Saved Password</th>
                 <th className="p-3">Role</th>
                 <th className="p-3">Last Active</th>
                 <th className="p-3 text-right">Actions</th>
@@ -172,7 +173,7 @@ export const AdminPortalModal: React.FC = () => {
             <tbody className="divide-y divide-slate-800/60 text-slate-300">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-6 text-center text-slate-500">
+                  <td colSpan={6} className="p-6 text-center text-slate-500">
                     No users found matching "{searchQuery}".
                   </td>
                 </tr>
@@ -194,6 +195,12 @@ export const AdminPortalModal: React.FC = () => {
                     <td className="p-3">
                       <div className="text-cyan-300 font-bold">{user.rollNumber}</div>
                       <div className="text-[10px] text-slate-400">{user.department}</div>
+                    </td>
+
+                    <td className="p-3">
+                      <span className="font-mono text-amber-300 font-bold bg-slate-950 px-2 py-1 rounded border border-amber-500/40 select-all inline-block">
+                        {user.password || 'student@psg'}
+                      </span>
                     </td>
 
                     <td className="p-3">

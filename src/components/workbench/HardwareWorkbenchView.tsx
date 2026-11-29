@@ -2647,6 +2647,12 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
                     <span className="text-slate-400">TOTAL HARDWARE LOAD:</span>
                     <span className="text-cyan-300 font-bold">{totalInstalledWeight}g</span>
                   </div>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">PARTS ASSEMBLED:</span>
+                    <span className={`font-bold ${currentCompletedSteps.length === activeExpSteps.length ? 'text-emerald-400' : 'text-amber-400'}`}>
+                      {currentCompletedSteps.length} / {activeExpSteps.length}
+                    </span>
+                  </div>
 
                   {/* RUN & EXECUTE BUTTON: ASSEMBLE FULLY FIRST THEN CLICK TO RUN */}
                   <div className="pt-2 border-t border-slate-800/80 space-y-2">

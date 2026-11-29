@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { 
   ShieldCheck, 
@@ -18,13 +18,7 @@ import {
   Sparkles,
   Zap,
   Radio,
-  FileText,
-  Video,
-  MousePointer,
-  Monitor,
-  Crosshair,
-  Camera,
-  Maximize2
+  FileText
 } from 'lucide-react';
 
 interface SavedProject {
@@ -90,64 +84,6 @@ export const AdminPortalModal: React.FC = () => {
     }
     return studentsList[0] || users[0] || null;
   }, [selectedStudentId, users, studentsList]);
-
-  // CCTV Live Screen Mirror Mode Sub-tab
-  const [cctvSubTab, setCctvSubTab] = useState<'cctv' | 'telemetry'>('cctv');
-
-  // CCTV live screen & mouse tracking state (updates at 50ms for fluid cursor tracking)
-  const [cctvScreenState, setCctvScreenState] = useState<{
-    mouseX: number;
-    mouseY: number;
-    isClicking: boolean;
-    expNo: number;
-    expTitle: string;
-    projectName: string;
-    folderName: string;
-    completedCount: number;
-    totalRequired: number;
-    assembledNames: string[];
-    isTestRunning: boolean;
-    testThrottle: number;
-    searchQuery: string;
-    timestamp: number;
-  } | null>(null);
-
-  // Timecode counter for CCTV camera
-  const [cctvTimecode, setCctvTimecode] = useState('');
-  useEffect(() => {
-    const t = setInterval(() => {
-      const now = new Date();
-      const tc = now.toTimeString().split(' ')[0] + ':' + String(Math.floor(now.getMilliseconds() / 10)).padStart(2, '0');
-      setCctvTimecode(tc);
-    }, 50);
-    return () => clearInterval(t);
-  }, []);
-
-  // Poll CCTV state rapidly (every 50ms) when viewing activity
-  useEffect(() => {
-    if (!currentInspectStudent || activeTab !== 'activity') return;
-
-    const cleanEmail = (currentInspectStudent.email || currentInspectStudent.id)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '_');
-    const cctvKey = `drone_lab_cctv_student_screen_${cleanEmail}`;
-
-    const updateCctv = () => {
-      try {
-        const saved = localStorage.getItem(cctvKey);
-        if (saved) {
-          setCctvScreenState(JSON.parse(saved));
-        }
-      } catch (e) {
-        // ignore
-      }
-    };
-
-    updateCctv();
-    const interval = setInterval(updateCctv, 50);
-    return () => clearInterval(interval);
-  }, [currentInspectStudent, activeTab]);
 
   // Read saved projects for the selected student from localStorage
   const inspectStudentProjects = useMemo<SavedProject[]>(() => {
@@ -597,223 +533,6 @@ export const AdminPortalModal: React.FC = () => {
                     )}
                   </div>
 
-                  {/* VIRTUAL CCTV SCREEN MIRROR & TELEMETRY MODE SELECTOR */}
-                  <div className="flex items-center gap-2 mb-3 bg-slate-950/90 p-1.5 rounded-2xl border border-slate-800">
-                    <button
-                      onClick={() => setCctvSubTab('cctv')}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                        cctvSubTab === 'cctv'
-                          ? 'bg-rose-600 text-white shadow-[0_0_20px_rgba(225,29,72,0.6)] font-black'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                      }`}
-                    >
-                      <Video className="w-4 h-4 text-rose-300 animate-pulse" />
-                      <span>📹 CCTV LIVE SCREEN FEED &amp; MOUSE (CAM-01)</span>
-                    </button>
-
-                    <button
-                      onClick={() => setCctvSubTab('telemetry')}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                        cctvSubTab === 'telemetry'
-                          ? 'bg-cyan-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.6)] font-black'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                      }`}
-                    >
-                      <Activity className="w-4 h-4 text-cyan-300" />
-                      <span>📋 TELEMETRY &amp; PROJECT AUDIT</span>
-                    </button>
-                  </div>
-
-                  {/* VIEW A: REAL-TIME VIRTUAL CCTV SCREEN MIRROR WITH LIVE MOUSE MOVEMENT */}
-                  {cctvSubTab === 'cctv' && (
-                    <div className="mb-4 rounded-2xl bg-black border-2 border-rose-500/60 shadow-[0_0_35px_rgba(225,29,72,0.35)] overflow-hidden font-mono animate-in fade-in">
-                      {/* CCTV Camera HUD Header Bar */}
-                      <div className="flex flex-wrap items-center justify-between px-3.5 py-2 bg-rose-950/90 border-b border-rose-500/40 text-[11px] text-rose-200">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-                          <span className="font-black tracking-widest text-white">● REC [CAM-01 • STUDENT WORKBENCH]</span>
-                          <span className="bg-rose-900/80 px-2 py-0.5 rounded border border-rose-400/40 text-rose-300 font-bold text-[9px]">
-                            LIVE SCREEN MIRROR
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3 text-[10px]">
-                          <span className="text-slate-300 font-mono">TIMECODE: <strong className="text-white">{cctvTimecode}</strong></span>
-                          <span className="text-emerald-400 font-bold hidden sm:inline">60 FPS • 1080P FHD</span>
-                          <span className="text-cyan-300 font-bold">LATENCY: 8ms</span>
-                        </div>
-                      </div>
-
-                      {/* CCTV 16:9 Screen Viewport */}
-                      <div className="relative w-full aspect-video bg-[#050814] overflow-hidden select-none border-b border-slate-800">
-                        {/* CRT Scanline & Screen Grain Effect */}
-                        <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.3)_50%)] bg-[length:100%_4px] pointer-events-none z-20 opacity-35"></div>
-
-                        {/* Top Watermarks in CCTV */}
-                        <div className="absolute top-2 left-2 z-10 text-[9px] text-rose-300/90 bg-black/75 px-2 py-0.5 rounded border border-rose-500/30 flex items-center gap-1 font-bold">
-                          <Camera className="w-3 h-3 text-rose-400" />
-                          <span>TARGET: {currentInspectStudent.name.toUpperCase()} ({currentInspectStudent.rollNumber})</span>
-                        </div>
-                        <div className="absolute top-2 right-2 z-10 text-[9px] text-cyan-300/90 bg-black/75 px-2 py-0.5 rounded border border-cyan-500/30 font-bold">
-                          EX {cctvScreenState?.expNo || 1} • {cctvScreenState?.folderName || 'Aero'}/{cctvScreenState?.projectName || 'Project-1'}
-                        </div>
-
-                        {/* Replicated Student Workspace Canvas */}
-                        <div className="absolute inset-0 flex flex-col p-2 pt-8">
-                          {/* Replicated Workbench Top Bar */}
-                          <div className="h-7 bg-[#0b1329] border border-cyan-500/40 rounded-lg flex items-center justify-between px-2 text-[8px] text-slate-300 mb-1 shrink-0">
-                            <div className="flex items-center gap-1.5 truncate">
-                              <span className="text-cyan-400 font-black">AERO-SPACE LAB</span>
-                              <span>•</span>
-                              <span className="text-amber-300 font-bold truncate max-w-[130px]">
-                                {cctvScreenState?.expTitle || 'Payload & Weight Estimation'}
-                              </span>
-                              <span className="bg-rose-950 text-rose-300 border border-rose-500/40 px-1 rounded font-bold">
-                                OFFLINE EXAM
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <span className="bg-cyan-950 text-cyan-300 border border-cyan-500/40 px-1 rounded font-bold">
-                                3D SIMULATOR
-                              </span>
-                              <span className="bg-slate-800 text-slate-300 px-1 rounded">
-                                {currentInspectStudent.name.split(' ')[0]}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Replicated Workspace Middle: 3D Grid + Components Dock */}
-                          <div className="flex-1 flex gap-1 relative overflow-hidden">
-                            {/* 3D Blueprint Assembly Viewport */}
-                            <div className="flex-1 bg-gradient-to-b from-[#070e24] to-[#030612] rounded-lg border border-cyan-500/30 relative flex items-center justify-center overflow-hidden">
-                              {/* 3D Floor Grid Lines */}
-                              <div className="absolute inset-0 opacity-25 bg-[linear-gradient(to_right,#083344_1px,transparent_1px),linear-gradient(to_bottom,#083344_1px,transparent_1px)] bg-[size:16px_16px]"></div>
-
-                              {/* Center Blueprint Ring & Assembled Hardware Models */}
-                              <div className="relative z-10 flex flex-col items-center justify-center">
-                                <div className="w-24 h-24 rounded-full border-2 border-dashed border-cyan-400/60 flex items-center justify-center animate-pulse">
-                                  <div className="w-16 h-16 rounded-full border border-cyan-300/40 flex items-center justify-center">
-                                    <Crosshair className="w-8 h-8 text-cyan-400 animate-spin" style={{ animationDuration: '12s' }} />
-                                  </div>
-                                </div>
-
-                                <div className="mt-1.5 text-center">
-                                  <div className="text-[9px] font-black text-cyan-300">
-                                    {cctvScreenState?.completedCount || 0} / {cctvScreenState?.totalRequired || 1} PARTS ASSEMBLED
-                                  </div>
-                                  <div className="flex flex-wrap justify-center gap-1 max-w-[200px] mt-1">
-                                    {(cctvScreenState?.assembledNames || []).slice(0, 4).map((name, idx) => (
-                                      <span key={idx} className="text-[7px] bg-emerald-950/90 border border-emerald-400/60 text-emerald-300 px-1 py-0.2 rounded font-mono">
-                                        ✓ {name}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="absolute bottom-1 left-1.5 text-[7px] text-slate-500 font-mono">
-                                CAM: ISO 45° • 3D WORKBENCH
-                              </div>
-                            </div>
-
-                            {/* Replicated Right Dock */}
-                            <div className="w-28 sm:w-36 bg-[#080f22] border border-cyan-500/40 rounded-lg p-1.5 flex flex-col justify-between text-[8px] shrink-0">
-                              <div>
-                                <div className="text-[8px] font-black text-cyan-400 border-b border-slate-800 pb-0.5 mb-1 flex items-center justify-between">
-                                  <span>3D COMPONENTS</span>
-                                  <span className="text-[7px] text-slate-500">DOCK</span>
-                                </div>
-                                <div className="bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-[7px] text-cyan-300 mb-1 truncate font-mono">
-                                  {cctvScreenState?.searchQuery ? (
-                                    <span className="text-white font-bold">"{cctvScreenState.searchQuery}"</span>
-                                  ) : (
-                                    <span className="text-slate-600">Type component...</span>
-                                  )}
-                                </div>
-                                <div className="text-[7px] text-slate-400 space-y-0.5 font-mono">
-                                  <div>Hardware Load: <strong className="text-white">{((cctvScreenState?.completedCount || 0) * 150)}g</strong></div>
-                                  <div>State: <span className="text-emerald-400 font-bold">{cctvScreenState?.isTestRunning ? 'RUNNING TEST' : 'IDLE / READY'}</span></div>
-                                </div>
-                              </div>
-
-                              <div className={`p-1 rounded text-[7px] text-center font-bold font-mono ${
-                                cctvScreenState?.isTestRunning
-                                  ? 'bg-emerald-500/30 text-emerald-300 border border-emerald-400/50 animate-pulse'
-                                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                              }`}>
-                                {cctvScreenState?.isTestRunning ? `TEST (${cctvScreenState.testThrottle}% THR)` : 'EXECUTE SIM'}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* REAL-TIME DYNAMIC STUDENT MOUSE CURSOR */}
-                        {cctvScreenState && (
-                          <div
-                            className="absolute z-30 pointer-events-none transition-all duration-75 ease-out"
-                            style={{
-                              left: `${cctvScreenState.mouseX}%`,
-                              top: `${cctvScreenState.mouseY}%`,
-                              transform: 'translate(-2px, -2px)'
-                            }}
-                          >
-                            {/* Click Ping Animation */}
-                            {cctvScreenState.isClicking && (
-                              <span className="absolute -top-3 -left-3 w-8 h-8 rounded-full border-2 border-rose-400 bg-rose-500/30 animate-ping pointer-events-none"></span>
-                            )}
-
-                            {/* Laser Glowing Cursor */}
-                            <MousePointer className="w-4 h-4 text-cyan-400 fill-cyan-400 drop-shadow-[0_0_8px_rgba(6,182,212,0.9)] animate-pulse" />
-
-                            {/* Attached Student Name Tag */}
-                            <div className="ml-3 -mt-1 px-1.5 py-0.2 rounded bg-black/90 border border-cyan-400 text-cyan-300 text-[8px] font-bold shadow-lg whitespace-nowrap flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-                              <span>{currentInspectStudent.name.split(' ')[0]} (Mouse)</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Fallback standby overlay if student hasn't touched the screen in 20 seconds */}
-                        {(!cctvScreenState || (Date.now() - cctvScreenState.timestamp > 20000)) && (
-                          <div className="absolute inset-0 bg-black/75 backdrop-blur-xs flex flex-col items-center justify-center z-40 text-rose-400 text-xs font-mono p-4 text-center">
-                            <Video className="w-8 h-8 text-rose-500 animate-pulse mb-2" />
-                            <div className="font-bold text-white tracking-widest uppercase">
-                              CCTV STANDBY • WAITING FOR ACTIVE WORKSPACE MOUSE INPUT
-                            </div>
-                            <div className="text-[10px] text-slate-400 mt-1 max-w-sm">
-                              Move mouse or click components in the student workspace to stream live CCTV pointer and screen mirror.
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* CCTV Bottom Info & Coordinates Status Bar */}
-                      <div className="p-2.5 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                        <div className="flex items-center gap-2">
-                          <span className="text-slate-400 font-bold">LIVE MOUSE POINTER:</span>
-                          <span className="text-cyan-300 font-bold">
-                            X: {Math.round(cctvScreenState?.mouseX || 0)}% | Y: {Math.round(cctvScreenState?.mouseY || 0)}%
-                          </span>
-                          {cctvScreenState?.isClicking && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/50 text-[9px] font-bold animate-pulse">
-                              CLICK DETECTED
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-slate-400 flex items-center gap-2">
-                          <span>PARTS: <strong className="text-white">{cctvScreenState?.completedCount || 0}</strong> of <strong className="text-white">{cctvScreenState?.totalRequired || 1}</strong></span>
-                          <span>•</span>
-                          <span className="text-emerald-400 font-bold flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                            ACTIVE CCTV LINK
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* VIEW B: TELEMETRY & PROJECT AUDIT */}
-                  {cctvSubTab === 'telemetry' && (
-                    <>
                   {/* REAL-TIME LIVE ACTIVITY CARD */}
                   <div className="mb-4 p-3.5 rounded-2xl bg-slate-950/90 border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.2)] animate-in fade-in">
                     <div className="flex items-center justify-between mb-2">
@@ -980,8 +699,6 @@ export const AdminPortalModal: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  </>
-                  )}
                 </>
               ) : (
                 <div className="m-auto text-center text-slate-500 font-bold">

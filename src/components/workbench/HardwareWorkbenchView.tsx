@@ -1245,96 +1245,10 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
     testThrottle
   ]);
 
-  // Real-Time CCTV Mouse Tracking & Virtual Screen Mirror Broadcaster
-  useEffect(() => {
-    if (!currentUser || currentUser.role === 'admin') return;
-
-    const cleanEmail = (currentUser.email || currentUser.id).trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
-    const cctvKey = `drone_lab_cctv_student_screen_${cleanEmail}`;
-
-    let lastSent = 0;
-    const broadcastState = (mouseXPct: number, mouseYPct: number, isClicking: boolean) => {
-      const now = Date.now();
-      const cctvState = {
-        studentId: currentUser.id,
-        studentName: currentUser.name,
-        studentEmail: currentUser.email,
-        studentRoll: currentUser.rollNumber,
-        mouseX: mouseXPct,
-        mouseY: mouseYPct,
-        isClicking: isClicking,
-        activeView: 'workbench',
-        expNo: selectedExpNo,
-        expTitle: activeGuide.title,
-        projectName: projectName,
-        folderName: folderName,
-        completedCount: currentCompletedSteps.length,
-        totalRequired: activeExpSteps.length,
-        assembledNames: currentCompletedSteps.map((s) => {
-          const step = activeExpSteps.find((st) => st.stepNo === s);
-          return step ? step.targetComponentName : `Part #${s}`;
-        }),
-        isTestRunning: isTestRunning,
-        testThrottle: testThrottle,
-        searchQuery: searchQuery,
-        timestamp: now,
-      };
-
-      try {
-        localStorage.setItem(cctvKey, JSON.stringify(cctvState));
-      } catch (err) {
-        // ignore storage limits
-      }
-    };
-
-    const handlePointerMove = (e: PointerEvent) => {
-      const now = Date.now();
-      if (now - lastSent < 35) return;
-      lastSent = now;
-
-      const mouseXPct = Math.min(100, Math.max(0, (e.clientX / window.innerWidth) * 100));
-      const mouseYPct = Math.min(100, Math.max(0, (e.clientY / window.innerHeight) * 100));
-      broadcastState(mouseXPct, mouseYPct, false);
-    };
-
-    const handlePointerDown = (e: PointerEvent) => {
-      const mouseXPct = Math.min(100, Math.max(0, (e.clientX / window.innerWidth) * 100));
-      const mouseYPct = Math.min(100, Math.max(0, (e.clientY / window.innerHeight) * 100));
-      broadcastState(mouseXPct, mouseYPct, true);
-    };
-
-    const handlePointerUp = (e: PointerEvent) => {
-      const mouseXPct = Math.min(100, Math.max(0, (e.clientX / window.innerWidth) * 100));
-      const mouseYPct = Math.min(100, Math.max(0, (e.clientY / window.innerHeight) * 100));
-      broadcastState(mouseXPct, mouseYPct, false);
-    };
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
-    window.addEventListener('pointerup', handlePointerUp, { passive: true });
-
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('pointerup', handlePointerUp);
-    };
-  }, [
-    currentUser, 
-    selectedExpNo, 
-    activeGuide, 
-    projectName, 
-    folderName, 
-    currentCompletedSteps, 
-    activeExpSteps, 
-    isTestRunning, 
-    testThrottle, 
-    searchQuery
-  ]);
-
   // Filter components by search and category
   const filteredComponents = useMemo(() => {
-    // When search is empty, do NOT list default components as requested!
-    if (!searchQuery || searchQuery.trim() === '') {
+    // When search is empty or fewer than 2 characters, do NOT list components!
+    if (!searchQuery || searchQuery.trim().length < 2) {
       return [];
     }
 
@@ -1376,10 +1290,19 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
 
     return components.filter((item) => {
       const itemAliases = aliases[item.id] || [];
-      const matchName = item.name.toLowerCase().includes(q);
-      const matchModel = item.model.toLowerCase().includes(q);
-      const matchAlias = itemAliases.some((alias) => alias.includes(q));
-      return matchName || matchModel || matchAlias;
+
+      // Match by individual word starts in item name (e.g. "frame" starts with "fr")
+      const nameWords = item.name.toLowerCase().split(/[\s,()/-]+/);
+      const matchNameWord = nameWords.some((w) => w.startsWith(q));
+
+      // Match by alias starting with query or word in alias starting with query
+      const matchAlias = itemAliases.some((alias) => {
+        if (alias.startsWith(q)) return true;
+        const aliasWords = alias.split(/[\s,()/-]+/);
+        return aliasWords.some((w) => w.startsWith(q));
+      });
+
+      return matchNameWord || matchAlias;
     });
   }, [components, searchQuery]);
 

@@ -1366,8 +1366,8 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
       setValidationAlert({
         type: 'success',
         title: 'CORRECT COMPONENT ASSEMBLED',
-        message: `✓ Correct component "${component.name}" mounted onto blueprint.`,
-        componentName: component.name,
+        message: '✓ Correct component mounted onto blueprint.',
+        componentName: 'Success',
       });
 
       setTimeout(() => {
@@ -1406,22 +1406,21 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
         type: 'success',
         title: 'COMPONENT ASSEMBLED',
         message: isNowFullyDone
-          ? `✓ SUCCESS: "${component.name}" mounted! Assembly is 100% complete and ready to execute.`
-          : `✓ SUCCESS: "${component.name}" placed in position! Proceed to Step ${nextExpectedStep.stepNo + 1}.`,
-        componentName: component.name,
+          ? '✓ SUCCESS: Component mounted! Assembly is 100% complete and ready to execute.'
+          : '✓ SUCCESS: Component placed in position!',
+        componentName: 'Success',
       });
 
       if (isNowFullyDone && !isOfflineExamMode) {
         setRightPanelTab('procedure');
       }
     } else {
-      // ERROR: Wrong component (Online Guided Study)
-      const expectedPart = nextExpectedStep?.targetComponentName || 'the next procedure component';
+      // ERROR: Wrong component - show only error message without replacing component name
       setValidationAlert({
         type: 'error',
-        title: 'WRONG COMPONENT SELECTED',
-        message: `⚠ INCORRECT: Step ${nextExpectedStep?.stepNo || 1} requires "${expectedPart}". You chose "${component.name}". Follow procedure on the right!`,
-        componentName: component.name,
+        title: 'COMPONENT WRONG',
+        message: '❌ Component wrong! Please place correct component.',
+        componentName: 'Error',
       });
     }
 
@@ -1432,23 +1431,12 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
 
   // Evaluate Assembly & Detect Final Errors in Offline Exam Mode
   const handleCheckAssemblyErrors = () => {
+    const missingSteps = activeExpSteps.filter((s) => !currentCompletedSteps.includes(s.stepNo));
     const errors: string[] = [];
 
-    // 1. Missing Required Steps
-    const missingSteps = activeExpSteps.filter((s) => !currentCompletedSteps.includes(s.stepNo));
-    missingSteps.forEach((s) => {
-      errors.push(`Missing Required Component: "${s.targetComponentName}" has not been mounted.`);
-    });
-
-    // 2. Incompatible / Foreign Hardware Placed
-    if (invalidPlacedComponents.length > 0) {
-      const uniqueInvalid = Array.from(new Set(invalidPlacedComponents));
-      uniqueInvalid.forEach((name) => {
-        errors.push(`Incompatible Component: "${name}" does not belong to this aeronautical configuration.`);
-      });
-    }
-
-    if (errors.length > 0) {
+    if (missingSteps.length > 0 || invalidPlacedComponents.length > 0) {
+      errors.push('Component wrong or assembly incomplete!');
+      errors.push('Please find and place the correct components.');
       setFinalEvaluationResult({ errors, passed: false });
       setIsAssemblyVerified(false);
       setShowFinalEvaluationModal(true);
@@ -1464,27 +1452,16 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
     const missingSteps = activeExpSteps.filter((s) => !currentCompletedSteps.includes(s.stepNo));
     const errors: string[] = [];
 
-    // Missing components list: displayed so student knows which parts to find
-    if (missingSteps.length > 0) {
+    // Strictly show error like component wrong without revealing component names
+    if (missingSteps.length > 0 || invalidPlacedComponents.length > 0) {
       if (currentCompletedSteps.length === 0) {
-        errors.push('Workspace is empty! No aeronautical components have been assembled yet.');
+        errors.push('Workspace is empty! No components assembled.');
+        errors.push('Component assembly incorrect. Please assemble the correct components.');
       } else {
-        errors.push(`Assembly incomplete (${currentCompletedSteps.length} of ${activeExpSteps.length} components assembled).`);
+        errors.push('Component wrong or assembly incomplete!');
+        errors.push('Please find and place the correct components.');
       }
 
-      missingSteps.forEach((s) => {
-        errors.push(`Missing Component: "${s.targetComponentName}" is required for this experiment.`);
-      });
-    }
-
-    if (invalidPlacedComponents.length > 0) {
-      const uniqueInvalid = Array.from(new Set(invalidPlacedComponents));
-      uniqueInvalid.forEach((name) => {
-        errors.push(`Incorrect Component: "${name}" does not belong to this experiment.`);
-      });
-    }
-
-    if (errors.length > 0) {
       setFinalEvaluationResult({ errors, passed: false });
       setIsAssemblyVerified(false);
       setShowFinalEvaluationModal(true);
@@ -4299,9 +4276,7 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
                   <h3 className="text-sm font-black text-white uppercase tracking-wider">
                     {finalEvaluationResult.passed
                       ? 'ASSEMBLY 100% VERIFIED'
-                      : currentCompletedSteps.length === 0
-                        ? 'EXECUTION BLOCKED: WORKSPACE EMPTY'
-                        : 'EXECUTION BLOCKED: ASSEMBLY INCOMPLETE'}
+                      : 'COMPONENT WRONG / ASSEMBLY ERROR'}
                   </h3>
                   <p className="text-[10px] text-slate-400">{activeGuide.title}</p>
                 </div>
@@ -4333,7 +4308,7 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
             ) : (
               <div className="space-y-4">
                 <p className="text-xs text-rose-300 font-semibold">
-                  The assembly cannot execute because the following errors were detected in your configuration:
+                  Component error detected. The simulation cannot execute:
                 </p>
                 <div className="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-1">
                   {finalEvaluationResult.errors.map((err, idx) => (

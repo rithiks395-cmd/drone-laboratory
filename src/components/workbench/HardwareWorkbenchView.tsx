@@ -2298,14 +2298,14 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
             <span>PROJECTS</span>
           </button>
 
-          {/* EXPLICIT SAVE PROJECT BUTTON */}
+          {/* PROMINENT TOP MANUAL SAVE WORK BUTTON */}
           <button
             onClick={handleSaveCurrentProjectManual}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-xs transition-all shadow-[0_0_15px_rgba(16,185,129,0.4)] cursor-pointer active:scale-95 shrink-0"
-            title="Save current assembly progress to this project folder"
+            className="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black text-xs tracking-wider transition-all shadow-[0_0_20px_rgba(16,185,129,0.7)] border-2 border-white/70 cursor-pointer active:scale-95 shrink-0"
+            title="Manually save your current workspace assembly and progress to folder"
           >
-            <Save className="w-3.5 h-3.5 text-white" />
-            <span className="hidden sm:inline">SAVE WORK</span>
+            <Save className="w-4 h-4 text-slate-950 stroke-[2.5]" />
+            <span>SAVE WORK</span>
           </button>
 
           {/* 3D DRONE FLIGHT SIMULATOR BUTTON (Fly directly on computer) */}
@@ -2487,6 +2487,25 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
           if (compId) handleDropComponent(compId);
         }}
       >
+        {/* FLOATING TOP-LEFT QUICK SAVE & EXPERIMENT STATUS PILL */}
+        <div className="absolute top-3 left-3 z-30 flex items-center gap-2 pointer-events-auto">
+          <button
+            onClick={handleSaveCurrentProjectManual}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black font-mono text-xs shadow-[0_0_25px_rgba(16,185,129,0.8)] border-2 border-white/80 active:scale-95 transition-all cursor-pointer"
+            title="Click to manually save your assembly progress"
+          >
+            <Save className="w-4 h-4 text-slate-950 stroke-[2.5]" />
+            <span>SAVE WORK</span>
+          </button>
+
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#070e24]/90 backdrop-blur-md border border-cyan-500/40 text-[11px] font-mono text-slate-200 shadow-lg">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span><strong className="text-cyan-300">{folderName}</strong> / <strong className="text-amber-300">{projectName}</strong></span>
+            <span className="text-slate-500">•</span>
+            <span className="text-emerald-400 font-bold">{currentCompletedSteps.length} / {activeExpSteps.length} parts placed</span>
+          </div>
+        </div>
+
         <Canvas shadows className="w-full h-full">
           <PerspectiveCamera makeDefault position={[4, 3.5, 5]} fov={45} />
           <ambientLight intensity={isDay ? 1.6 : 0.8} />
@@ -2890,6 +2909,15 @@ export const HardwareWorkbenchView: React.FC<HardwareWorkbenchViewProps> = ({ on
 
                   {/* RUN & EXECUTE BUTTON: ASSEMBLE FULLY FIRST THEN CLICK TO RUN */}
                   <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                    <button
+                      onClick={handleSaveCurrentProjectManual}
+                      className="w-full py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-[#09182d] hover:bg-[#0c2240] text-emerald-300 border border-emerald-500/50 shadow-sm active:scale-95 transition-all cursor-pointer"
+                      title="Save your assembled parts into this folder"
+                    >
+                      <Save className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>SAVE WORK TO FOLDER</span>
+                    </button>
+
                     <button
                       onClick={handleRunAndExecuteWithVerification}
                       className="w-full py-2.5 rounded-xl font-black text-xs tracking-wider flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-cyan-400 hover:from-emerald-400 hover:to-cyan-300 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.5)] active:scale-95 transition-all cursor-pointer"
